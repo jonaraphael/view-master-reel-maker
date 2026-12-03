@@ -30,6 +30,8 @@ picture needs something the pipeline cannot express, add the capability to
   Wikimedia Commons with its `scene.yaml`, rendered pair, and `qa/` pictures.
   Read it as a finished example. After rerunning it, replace its entries in
   `.guard-allowlist` with the new hashes that `uv run vmreel guard` prints.
+  The print page's **See an example** button loads `out/02-L.png` and
+  `out/02-R.png` from this scene.
 
 ## Commands
 
@@ -210,14 +212,16 @@ Correction operations:
   face look caricatured.
 - A real object in front of the window that touches no frame edge reads as
   coming out of the viewer. Use it once per picture at most.
-- `vmreel calibrate` renders one scene at several totals. Print those as a
-  test reel, choose in the viewer, and use that total for every reel.
+- `vmreel calibrate` renders one scene at several totals and writes
+  `calibration/print.html`, a print page with each total as the caption. Print
+  that as a test reel, choose in the viewer, and use that total for every reel.
 
 ## Reels
 
 ```yaml
 # reels/family-2026.yaml
 name: family-2026
+title: Family 2026           # printed around the hub of the paper face; optional
 defaults:
   budget: {near: 16, far: -12}
 scenes:                      # slot order; a reel holds 7 pairs
@@ -227,7 +231,12 @@ scenes:                      # slot order; a reel holds 7 pairs
 ```
 
 `vmreel reel` runs every scene with the shared values, copies the pairs to
-`reels/<name>/`, and writes `contact.jpg` and `reel.json` there.
+`reels/<name>/`, and writes `contact.jpg`, `reel.json` and `print.html` there.
+`print.html` is `printing/index.html` with this reel loaded: the pairs, each
+scene's `title` as its caption, and its QA verdict. Open it to preview the
+pairs in 3D and print the film and paper faces. It refers to the PNGs by file
+name and sends nothing anywhere. Change the page in `printing/index.html`, then
+run `vmreel reel` again to refresh the copy.
 
 ## Limits
 

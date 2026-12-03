@@ -16,6 +16,7 @@ picture to the next::
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from pathlib import Path
 
@@ -26,6 +27,8 @@ from .cli import run_scene
 from .scene import REPO, Scene, merge
 
 PAIRS_PER_REEL = 7
+PRINT_PAGE = REPO / "printing" / "index.html"
+MANIFEST_SLOT = '<script id="reel-manifest" type="application/json">null</script>'
 
 
 def build(reel_path: Path, force: bool = False) -> None:
@@ -50,13 +53,43 @@ def build(reel_path: Path, force: bool = False) -> None:
             shutil.copy2(scene.eye_path(eye), out_dir / scene.eye_path(eye).name)
         checks = json.loads((scene.qa / "checks.json").read_text())
         low, high = checks["parallax_visible_p0.1_p99.9"]
-        rows.append({"slot": overrides["slot"], "scene": scene_dir.name, "verdict": checks["verdict"], "far": low, "near": high, "problems": checks["failures"] + checks["warnings"]})
+        rows.append({"slot": overrides["slot"], "scene": scene_dir.name, "title": scene.cfg["title"], "verdict": checks["verdict"], "far": low, "near": high, "problems": checks["failures"] + checks["warnings"]})
         thumbs.append((overrides["slot"], scene.qa / "anaglyph.jpg", checks["verdict"]))
     (out_dir / "reel.json").write_text(json.dumps(rows, indent=1))
     _contact_sheet(thumbs, out_dir / "contact.jpg")
+    page = write_print_page(out_dir, name, cfg.get("title"), rows)
     print(f"\n{name}: pairs in {out_dir}")
     for row in rows:
         print(f"  {row['slot']:02d} {row['scene']:<28} {row['verdict']:<5} far {row['far']:+6.1f}  near {row['near']:+6.1f}  {'; '.join(row['problems'])}")
+    print(f"print: open {page}")
+
+
+def write_print_page(out_dir: Path, name: str, title: str | None, rows: list[dict]) -> Path:
+    """Copy the print page into a folder of pairs, with those pairs already loaded.
+
+    ``rows`` holds one entry per pair: ``slot``, and optionally ``title``,
+    ``verdict`` and ``problems``. The pictures are referenced by file name, so
+    the page keeps working when the folder moves; nothing is embedded or sent.
+    """
+    page = PRINT_PAGE.read_text()
+    if MANIFEST_SLOT not in page:
+        raise SystemExit(f"{PRINT_PAGE} has lost its reel-manifest slot")
+    scenes = [
+        {
+            "slot": row["slot"],
+            "title": row.get("title") or "",
+            "verdict": row.get("verdict") or "",
+            "problems": row.get("problems") or [],
+            **{eye: f"{row['slot']:02d}-{eye}.png" for eye in ("L", "R")},
+        }
+        for row in rows
+    ]
+    home = Path(os.path.relpath(PRINT_PAGE.parent, out_dir)).as_posix() + "/"
+    manifest = json.dumps({"name": name, "title": title or "", "home": home, "scenes": scenes})
+    target = out_dir / "print.html"
+    # "<" is escaped so that no title can close the script element.
+    target.write_text(page.replace(MANIFEST_SLOT, MANIFEST_SLOT.replace("null", manifest.replace("<", "\\u003c"))))
+    return target
 
 
 def calibrate(scene_dir: Path, totals: list[float]) -> None:
@@ -67,7 +100,7 @@ def calibrate(scene_dir: Path, totals: list[float]) -> None:
     own_slot = int(base.cfg["slot"])
     out_dir = scene_dir / "calibration"
     out_dir.mkdir(exist_ok=True)
-    notes = []
+    notes, rows = [], []
     for slot, total in enumerate(totals, start=1):
         factor = total / (near0 - far0)
         overrides = {"slot": slot, "budget": {"near": near0 * factor, "far": far0 * factor}}
@@ -80,8 +113,11 @@ def calibrate(scene_dir: Path, totals: list[float]) -> None:
             if slot != own_slot:
                 produced.unlink()
         notes.append(f"{slot:02d}: total {total:g} px, near {near0 * factor:+.1f}, far {far0 * factor:+.1f}")
+        rows.append({"slot": slot, "title": f"{total:g} px"})
     (out_dir / "budgets.txt").write_text("\n".join(notes) + "\n")
+    page = write_print_page(out_dir, f"{scene_dir.name}-depth", "Depth test", rows[:PAIRS_PER_REEL])
     print(f"\ncalibration pairs in {out_dir}\n" + "\n".join(notes))
+    print(f"print: open {page}")
     print(f"run `vmreel run {scene_dir}` to restore the scene's own pair")
 
 

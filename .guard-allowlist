@@ -4,18 +4,22 @@
 # `uv run vmreel guard` prints the sha256 of anything it refuses.
 # A person adds an entry after looking at the content. An agent asks first.
 
-# Print proofs: vector drawings with numbered placeholders, no raster images.
-d0a34c91d77582ad71ea8d3572b0d4a299858bc586af79b6d7bde52ae1fc8edd  printing/proofs/reel-print-test.pdf
-331d85239314fc2d21cc73a57a8b0eee6fc2b42d947de429f911eb1393562565  printing/proofs/whole-reel-film-test.pdf
-4999a476ea7c869a7ef7062867319932085723391228b09d2572e6f0a4b51f24  printing/proofs/whole-reel-paper-faces.pdf
+# Fit-test proofs printed from printing/index.html with no pictures loaded: vector
+# drawings with numbered placeholders, no raster images. Approved by the repository
+# owner by name on 2026-12-02.
+877a0b61e4a09327b1cb4cec55f3829ef50815bf10386cc8ba418e84a1905c18  printing/proofs/fit-test-film.pdf
+7e689c33180c1efcb4ac7470cde6ee3d81d5489ddf7c61f84a8d444cd7abce6e  printing/proofs/fit-test-faces.pdf
+b752d32d0079c1ffbe5da6c8512984704336d6ac894dcb82eb85d596edd4f92d  printing/proofs/fit-test-film-4x5.pdf
+8dffcf5787f0bd7300cfb8599fad5922a28512e326c2d6e54810ff61d6818c89  printing/proofs/fit-test-chips.pdf
 
-# printing/print-resolution.html: NASA portrait of Eileen Collins (GPN-2000-001177, public domain)
-# and four screened or pixelated versions of it.
-fbe72484fa74bcbc4312e7df719cb2f1a53e5d129f5e3c5b7bf579979b3477e1  pictures.original
-f132bd2b40d106ca97bf7c04bf0e951619e1991bf66c57bcb7422cc0b598b893  pictures.halftone230
-fcba21bd670ac6f08e3833249ea8d93e73314d43801b2b8d63192fc6c4d068c0  pictures.halftone170
-d5ee313f1ce563c1835e48eccf2afbcf478d338ef58f450efa6c2f1700ea8981  pictures.blocks230
-45e7e9dda2330d903c0cd1ba14b8c041fe035bf470e06960f323fb734e86dfed  pictures.blocks170
+# Pictures of printing/print-resolution.html: NASA portrait of Eileen Collins
+# (GPN-2000-001177, public domain) and four screened or pixelated versions of it.
+# The same bytes the page carried as base64 before. Approved by name on 2026-12-02.
+a9b48435176a4556a80caae1f195564d3a1fc717de189a0dacbf02b718926990  printing/assets/dots/original.webp
+4ba7fa1364d285460cc4b3e4f6da289457c6382bcacd02e03d48d2c72fb5a8f9  printing/assets/dots/dots-230.webp
+83f9d9155d1960143593a411e50eec57b0fedb9291fdda67e5da1b366f9b9093  printing/assets/dots/dots-170.webp
+c77e0a849040815bd2dcdcea5af1703a827ad6e48f1fd80f8689d90b4f7458d7  printing/assets/dots/blocks-230.webp
+b7b5fdf481f28e2dc1718b5218a5c2e06e40c50c8b2259b66e550d2066b1911c  printing/assets/dots/blocks-170.webp
 
 # scenes/02-cat: the example scene, tracked at the repository owner's request (2026-12-02).
 # source.jpg is "Cat Queen of Horniman Circle in Mumbai" by Rudolph.A.furtado, CC0 1.0,
