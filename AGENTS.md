@@ -82,12 +82,17 @@ it again later: it shows the same photographs, framings and reels.
 | types a caption | `title` in that `scene.yaml` |
 | adds a reel and names it | `reels/<name>.yaml` |
 | drags a photograph into a slot | the `scenes` list of the reel file, one `scene` and `slot` per entry, and `slot` in `scene.yaml` |
-| moves a photograph's folder to the Trash | `scenes/<name>/` goes to `~/.Trash`; refused while a reel lists the scene |
+| drags a photograph onto the trash can | the scene leaves its reel, then `scenes/<name>/` goes to `~/.Trash` |
 
 The tool edits `scene.yaml` and reel files as text. Comments, `defaults`,
 `overrides` and every other key stay as they were. It keeps its preview
 pictures in `work/frame-preview.jpg`, `work/frame-thumb.jpg` and
 `work/frame.json`.
+
+A photograph counts as framed once its `scene.yaml` has a `crop`. The page
+draws an unframed one whole inside a dashed outline and a framed one as the
+reel window with a tick, and counts the framed ones above the tray. **Fill
+frame** writes the crop of a photograph that is right as first shown.
 
 A scene from the tool arrives with its crop decided. Leave `crop` as it is
 unless the user asks for a change, and start the procedure below at step 4.
@@ -123,6 +128,13 @@ looked up beside the reel file first, then in this checkout. Outputs land in
   unreadable and left as it is; `vmreel frame --root <folder>` reads it.
 - A browser frames only the formats it displays: JPEG, PNG and WebP in all of
   them, HEIC in Safari. The tool reads HEIC, TIFF and DNG in any browser.
+- The trash can has no system Trash behind it there. In the browser's storage
+  a removed photograph comes back with **Undo** for 12 seconds. In a folder on
+  disk the page asks first and then deletes `scenes/<name>/` for good.
+- **Start over** empties the browser's storage: every photograph, framing and
+  reel. Its warning offers **Download folder**, **Cancel** and **Clear
+  everything**. The button is absent with the tool and with a folder on disk,
+  where starting over means opening another folder.
 - The homepage repository publishes the page (`tools/sync-viewmaster.py`
   there). The copy on the site follows `main`.
 
