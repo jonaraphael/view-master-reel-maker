@@ -8,6 +8,9 @@ LaMa paints the fill. The mask handed to it is several times wider than the
 sliver that can be revealed, so that the part used sits next to far-side
 context and away from the near object's own texture. Synthetic grain then
 brings the fill up to the noise level of its surroundings.
+
+A canvas longer than ``TILE`` on a side is painted in overlapping tiles, so
+that a full-size camera photograph needs no more memory than a small one.
 """
 
 from __future__ import annotations
@@ -25,24 +28,90 @@ from .scene import REPO, Scene
 LAMA_URL = "https://github.com/enesmsahin/simple-lama-inpainting/releases/download/v0.1.0/big-lama.pt"
 
 
+TILE = 1536  # working pixels; the longest side LaMa paints in one piece
+OVERLAP = 256  # working pixels neighbouring tiles share at least; their fills cross-fade over it
+
+
+def spans(length: int, tile: int = TILE, overlap: int = OVERLAP) -> list[tuple[int, int]]:
+    """Start and end of each tile along one side of the canvas.
+
+    One span when the side fits in a tile. Otherwise equal tiles, evenly
+    spread from edge to edge, each sharing at least ``overlap`` with the next.
+    """
+    if length <= tile:
+        return [(0, length)]
+    count = -(-(length - overlap) // (tile - overlap))
+    return [(start, start + tile) for start in (round(i * (length - tile) / (count - 1)) for i in range(count))]
+
+
+def _fades(tiles: list[tuple[int, int]]) -> list[np.ndarray]:
+    """Weight of each tile along its side: 1, falling towards 0 across what it shares with a neighbour."""
+    out = []
+    for i, (start, end) in enumerate(tiles):
+        at = np.arange(start, end, dtype=np.float32) + 0.5
+        weight = np.ones(end - start, np.float32)
+        if i > 0:
+            weight = np.minimum(weight, (at - start) / (tiles[i - 1][1] - start))
+        if i < len(tiles) - 1:
+            weight = np.minimum(weight, (end - at) / (end - tiles[i + 1][0]))
+        out.append(weight)
+    return out
+
+
+def in_tiles(rgb8: np.ndarray, mask: np.ndarray, paint, tile: int = TILE, overlap: int = OVERLAP) -> np.ndarray:
+    """Fill ``mask`` with ``paint``, one tile of the canvas at a time.
+
+    ``paint(rgb8, hole)`` gives the filled picture of one tile as floats in
+    0..1. It is asked only for tiles that hold part of the mask and never for
+    more than ``tile`` pixels a side, which bounds the memory a fill needs
+    whatever the size of the canvas. Where tiles overlap their fills are
+    cross-faded. Pixels outside the mask keep their values.
+    """
+    h, w = mask.shape
+    rows, cols = spans(h, tile, overlap), spans(w, tile, overlap)
+    total = np.zeros((h, w, 3), np.float32)
+    weight = np.zeros((h, w), np.float32)
+    for (y0, y1), fade_y in zip(rows, _fades(rows)):
+        for (x0, x1), fade_x in zip(cols, _fades(cols)):
+            hole = mask[y0:y1, x0:x1]
+            if not hole.any():
+                continue
+            share = fade_y[:, None] * fade_x[None, :] * hole
+            total[y0:y1, x0:x1] += paint(rgb8[y0:y1, x0:x1], hole) * share[..., None]
+            weight[y0:y1, x0:x1] += share
+    out = rgb8.copy()
+    out[mask] = np.uint8(np.round(np.clip(total[mask] / weight[mask][:, None], 0, 1) * 255))
+    return out
+
+
 def lama(rgb8: np.ndarray, mask: np.ndarray) -> np.ndarray:
-    """Inpaint ``mask`` with the TorchScript export of big-LaMa."""
+    """Inpaint ``mask`` with the TorchScript export of big-LaMa.
+
+    The model runs on the GPU when there is one. On the processor it needs
+    about 13 GB for each megapixel it is shown; on Apple's GPU a 1536 px tile
+    takes 4.5 GB and a second, and gives the same picture.
+    """
     import torch
 
     path = REPO / "checkpoints" / "big-lama.pt"
     if not path.exists():
         path.parent.mkdir(exist_ok=True)
         urllib.request.urlretrieve(LAMA_URL, path)
-    model = torch.jit.load(str(path), map_location="cpu").eval()
-    h, w = mask.shape
-    ph, pw = -h % 8, -w % 8
-    image = np.pad(rgb8, ((0, ph), (0, pw), (0, 0)), mode="symmetric")
-    hole = np.pad(mask, ((0, ph), (0, pw)), mode="symmetric")
-    image_t = torch.from_numpy(image).permute(2, 0, 1)[None].float() / 255
-    hole_t = torch.from_numpy(hole.astype(np.float32))[None, None]
-    with torch.inference_mode():
-        out = model(image_t, hole_t)[0].permute(1, 2, 0).clamp(0, 1).numpy()
-    return np.uint8(np.round(out[:h, :w] * 255))
+    device = "mps" if torch.backends.mps.is_available() else "cuda" if torch.cuda.is_available() else "cpu"
+    model = torch.jit.load(str(path), map_location="cpu").eval().to(device)
+
+    def paint(image: np.ndarray, hole: np.ndarray) -> np.ndarray:
+        h, w = hole.shape
+        ph, pw = -h % 8, -w % 8
+        image = np.pad(image, ((0, ph), (0, pw), (0, 0)), mode="symmetric")
+        hole = np.pad(hole, ((0, ph), (0, pw)), mode="symmetric")
+        image_t = torch.from_numpy(image).permute(2, 0, 1)[None].float() / 255
+        hole_t = torch.from_numpy(hole.astype(np.float32))[None, None]
+        with torch.inference_mode():
+            out = model(image_t.to(device), hole_t.to(device))[0].permute(1, 2, 0).clamp(0, 1).cpu().numpy()
+        return out[:h, :w]
+
+    return in_tiles(rgb8, mask, paint)
 
 
 def diffuse(srgb: np.ndarray, far_valid: np.ndarray) -> np.ndarray:
