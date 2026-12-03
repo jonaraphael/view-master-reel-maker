@@ -76,6 +76,7 @@ h1{font:500 clamp(36px,4.4vw,56px)/1 var(--display);letter-spacing:.005em}
 .frames{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:12px;padding:9px}
 .frame{position:relative;aspect-ratio:1175/1050;background:#000;border-radius:11.9%/13.3%;overflow:hidden;box-shadow:0 0 0 8px #0a0806,0 0 0 9px var(--bench-line)}
 .frame svg{display:block;width:100%;height:100%}
+.toner{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .frame::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 30px 4px rgba(0,0,0,.5);pointer-events:none}
 .eyebox figcaption{margin-top:20px;text-align:center;font:500 11px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--bench-muted)}
 .frames[data-mode=wiggle]{grid-template-columns:1fr;justify-items:center}
@@ -95,6 +96,8 @@ h1{font:500 clamp(36px,4.4vw,56px)/1 var(--display);letter-spacing:.005em}
 .toggle i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--bench-ink);transition:transform .15s}
 .toggle[aria-pressed=true] i{background:var(--accent)}
 .toggle[aria-pressed=true] i::after{transform:translateX(10px)}
+.shown{display:flex;align-items:center;gap:8px 16px;flex-wrap:wrap;margin-top:12px}
+.shown p{flex:1;min-width:250px;min-height:4.2em;display:flex;align-items:center;color:var(--bench-muted);font-size:13.5px;line-height:1.4}
 
 .loader{display:grid;grid-template-columns:auto 1fr auto;gap:6px 16px;align-items:center;margin-top:26px;padding:16px 18px;border:1px dashed #6d6253;border-radius:16px;background:#ffffff08}
 .loader .num{align-self:start}
@@ -153,8 +156,12 @@ h3{font:600 16px/1.35 var(--text)}
 .sheet svg{display:block;width:100%;height:auto}
 .sheet.film45{margin:0 13%}
 .seg{display:inline-flex;border:1px solid var(--line-strong);border-radius:999px;padding:2px}
-.seg button{min-height:30px;padding:0 12px;border-radius:999px;border:0;background:transparent;font-size:13px;font-weight:600;color:var(--muted)}
+.seg button{min-height:30px;padding:0 12px;border-radius:999px;border:0;background:transparent;font-size:13px;font-weight:600;color:var(--muted);white-space:nowrap}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.seg button:disabled{opacity:.45;cursor:default}
+.stage .seg,.stereo .seg{border-color:var(--bench-line)}
+.stage .seg button,.stereo .seg button{color:var(--bench-muted)}
+.stage .seg button[aria-pressed=true],.stereo .seg button[aria-pressed=true]{background:var(--bench-ink);color:var(--bench)}
 .side{display:grid;gap:22px;align-content:start}
 .panel{border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:12px}
 .panel h3 small{float:right;font-weight:500;color:var(--muted);font-size:13px}
@@ -229,7 +236,8 @@ dialog.stereo::backdrop{background:#000}
 .st-stage{display:grid;place-items:center;min-height:0;padding:0 8px}
 .st-pair{display:flex;align-items:stretch;gap:14px;--w:340px;touch-action:none;user-select:none}
 .st-eye{width:var(--w)}
-.st-eye svg{display:block;width:100%;aspect-ratio:1175/1050;border-radius:11.9%/13.3%;background:#000;overflow:hidden}
+.st-win{position:relative;aspect-ratio:1175/1050;border-radius:11.9%/13.3%;background:#000;overflow:hidden}
+.st-win svg{display:block;width:100%;height:100%}
 .st-eye i{display:block;width:7px;height:7px;border-radius:50%;background:#fff;margin:0 auto 16px}
 .st-eye figcaption{margin-top:14px;text-align:center;font:500 11px var(--display);letter-spacing:.2em;text-transform:uppercase;color:#8d8372}
 .st-grip{width:26px;margin:0 -6px;padding:0;border:0;background:transparent;cursor:ew-resize;position:relative;touch-action:none}
@@ -238,9 +246,7 @@ dialog.stereo::backdrop{background:#000}
 .st-bottom{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:12px 28px;padding:12px 20px 22px}
 .st-roll{display:flex;align-items:center;gap:6px}
 .st-roll .dots{margin:0}
-.stereo .seg{border-color:var(--bench-line)}
-.stereo .seg button{min-height:38px;padding:0 16px;font-size:14px;color:var(--bench-muted)}
-.stereo .seg button[aria-pressed=true]{background:var(--bench-ink);color:var(--bench)}
+.stereo .seg button{min-height:38px;padding:0 16px;font-size:14px}
 .st-size{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--bench-muted)}
 .st-size input{width:190px;accent-color:var(--hot)}
 #st-hint{flex-basis:100%;text-align:center;color:var(--bench-muted);font-size:14.5px;max-width:none}
@@ -301,14 +307,20 @@ dialog.stereo::backdrop{background:#000}
         <p class="lede">Seven stereo pairs become one film disc and two paper faces, sized for a View-Master viewer. Load, print, cut, stack.</p>
         <p class="scene-line"><b id="scene-count">Scene 1 of 7</b><span id="scene-title"></span><button class="btn small" id="open-stereo" title="See each pair in depth with your own eyes">3D preview</button></p>
         <div class="frames" id="frames" data-mode="pair" data-show="L">
-          <figure class="eyebox" data-eye="L"><div class="frame"><svg id="frame-L" viewBox="-5.875 -5.25 11.75 10.5" role="img" aria-label="Left-eye picture"></svg></div><figcaption>Left eye</figcaption></figure>
-          <figure class="eyebox" data-eye="R"><div class="frame"><svg id="frame-R" viewBox="-5.875 -5.25 11.75 10.5" role="img" aria-label="Right-eye picture"></svg></div><figcaption>Right eye</figcaption></figure>
+          <figure class="eyebox" data-eye="L"><div class="frame"><svg id="frame-L" viewBox="-5.875 -5.25 11.75 10.5" role="img" aria-label="Left-eye picture"></svg><canvas class="toner" data-eye="L" hidden></canvas></div><figcaption>Left eye</figcaption></figure>
+          <figure class="eyebox" data-eye="R"><div class="frame"><svg id="frame-R" viewBox="-5.875 -5.25 11.75 10.5" role="img" aria-label="Right-eye picture"></svg><canvas class="toner" data-eye="R" hidden></canvas></div><figcaption>Right eye</figcaption></figure>
         </div>
         <div class="transport">
           <button class="round" id="prev" aria-label="Previous scene">&#9666;</button>
           <button class="btn primary" id="next">Advance &#9656;</button>
           <div class="dots" id="dots" role="group" aria-label="Scene"></div>
           <button class="toggle" id="wiggle" aria-pressed="false" title="Alternate the two eyes to show depth"><i></i>Wiggle</button>
+        </div>
+        <div class="shown">
+          <span class="seg" role="group" aria-label="Shown as">
+            <button data-as="photo" aria-pressed="true">Photo</button><button data-as="230" aria-pressed="false">Print, 230 lpi</button><button data-as="170" aria-pressed="false">170 lpi</button>
+          </span>
+          <p id="print-note"></p>
         </div>
         <div class="loader" id="loader">
           <span class="num" id="loader-num">1</span>
@@ -475,19 +487,19 @@ dialog.stereo::backdrop{background:#000}
 </div></footer>
 
 <dialog class="stereo" id="stereo" aria-labelledby="st-count">
-  <div class="st-top">
+  <div class="st-top" id="st-top">
     <p><b id="st-count">Scene 1 of 7</b><span id="st-title"></span></p>
     <button class="round" id="st-close" aria-label="Close the preview">&#215;</button>
   </div>
   <div class="st-stage">
     <div class="st-pair" id="st-pair">
       <button class="st-grip" tabindex="-1" aria-hidden="true" title="Drag to resize"></button>
-      <figure class="st-eye"><i></i><svg id="st-a" viewBox="-5.875 -5.25 11.75 10.5" role="img"></svg><figcaption id="st-a-tag"></figcaption></figure>
-      <figure class="st-eye"><i></i><svg id="st-b" viewBox="-5.875 -5.25 11.75 10.5" role="img"></svg><figcaption id="st-b-tag"></figcaption></figure>
+      <figure class="st-eye"><i></i><div class="st-win"><svg id="st-a" viewBox="-5.875 -5.25 11.75 10.5" role="img"></svg><canvas class="toner" id="toner-a" hidden></canvas></div><figcaption id="st-a-tag"></figcaption></figure>
+      <figure class="st-eye"><i></i><div class="st-win"><svg id="st-b" viewBox="-5.875 -5.25 11.75 10.5" role="img"></svg><canvas class="toner" id="toner-b" hidden></canvas></div><figcaption id="st-b-tag"></figcaption></figure>
       <button class="st-grip" tabindex="-1" aria-hidden="true" title="Drag to resize"></button>
     </div>
   </div>
-  <div class="st-bottom">
+  <div class="st-bottom" id="st-bottom">
     <div class="st-roll">
       <button class="round" id="st-prev" aria-label="Previous scene">&#9666;</button>
       <div class="dots" id="st-dots" role="group" aria-label="Scene"></div>
@@ -496,6 +508,9 @@ dialog.stereo::backdrop{background:#000}
     <span class="seg" role="group" aria-label="Viewing method">
       <button id="st-cross" aria-pressed="true">Cross-eyed</button><button id="st-parallel" aria-pressed="false">Parallel</button>
     </span>
+    <span class="seg" role="group" aria-label="Shown as">
+      <button data-as="photo" aria-pressed="true">Photo</button><button data-as="230" aria-pressed="false">Print, 230 lpi</button><button data-as="170" aria-pressed="false">170 lpi</button>
+    </span>
     <label class="st-size">Size<input type="range" id="st-size" min="110" max="640" step="2"></label>
     <p id="st-hint"></p>
   </div>
@@ -503,6 +518,84 @@ dialog.stereo::backdrop{background:#000}
 
 <div class="drop" aria-hidden="true"><div><span id="drop-text">Drop to load the reel</span><small>Pictures stay on this device</small></div></div>
 <div id="print-root"></div>
+
+<script id="toner-code">
+'use strict';
+// A laser print on transparency: the reel window on a 1200 dpi printer, under cyan, magenta, yellow
+// and black toner screens at a chosen ruling. The numbers and the arithmetic are those of the
+// framing page (framing/index.html, "Laser print on transparency"), so both pages draw the same
+// dots for the same picture. Change them together: tests/test_reel.py runs this block under node
+// beside that page's code. Nothing in this block touches the page.
+const Toner = (() => {
+const WINDOW_MM = [11.75, 10.5], PRINTER_DPI = 1200;
+const POINTS_PER_DOT = 11;  // the film is drawn this finely, then scaled to the screen in linear light
+const ANGLES = [15, 75, 0, 45];  // cyan, magenta, yellow, black
+// Degrees the right eye's four screens are turned. Both eyes under the same screens show the same
+// grid of dots, which fuses in the 3D preview into one sheet at the window. Turned by 22.5, no
+// screen of one eye runs closer than 7.5 degrees to a screen of the other, and the dots of the two
+// eyes do not line up. On a printed film the two pictures lie the same way up, 65.25 mm apart: their
+// grids differ by a shift and no turn, and a shifted grid would still fuse.
+const RIGHT_TURN = 22.5;
+const INK =Uint8Array.from({length: 256}, (_, v) => {  // sRGB value to the share of light the toner must stop
+  const c = v / 255, lin = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return Math.round(255 * (1 - lin));
+});
+const SCREEN = Uint8Array.from({length: 256}, (_, v) => {  // share of light passed, back to an sRGB value
+  const lin = v / 255;
+  return Math.round(255 * (lin <= 0.0031308 ? lin * 12.92 : 1.055 * lin ** (1 / 2.4) - 0.055));
+});
+// Black toner comes in only where all three colours run dark, as a printer's separation does:
+// light greys are built from colour dots, which show less than black ones.
+const BLACK = Uint8Array.from({length: 256}, (_, grey) => Math.round(255 * Math.max(0, (grey / 255 - 0.3) / 0.7) ** 1.6));
+const rad = d => d * Math.PI / 180;
+
+// The printer's raster: the window is this many of its pixels wide, and holds no finer detail.
+const raster = WINDOW_MM.map(mm => Math.round(mm / 25.4 * PRINTER_DPI));
+// Rows of dots across and down the window at a ruling, and the film those dots are drawn on, in points.
+const cells = lpi => WINDOW_MM.map(mm => Math.round(mm / 25.4 * lpi));
+function filmSize(lpi) {
+  const w = Math.round(WINDOW_MM[0] / 25.4 * lpi * POINTS_PER_DOT);
+  return [w, Math.round(w * WINDOW_MM[1] / WINDOW_MM[0])];
+}
+// One colour's screen, a threshold per point of the film: a dot grows from each cell centre as the tone darkens.
+function screen(w, h, lpi, deg) {
+  const pitch = w / (WINDOW_MM[0] / 25.4 * lpi), n = w * h;
+  const c = Math.cos(rad(deg)) * 2 * Math.PI / pitch, s = Math.sin(rad(deg)) * 2 * Math.PI / pitch;
+  const raw = new Uint16Array(n), count = new Uint32Array(65536), rank = new Uint8Array(65536);
+  for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+    raw[i] = Math.round((0.5 - 0.25 * (Math.cos(x * c + y * s) + Math.cos(y * c - x * s))) * 65535);
+    count[raw[i]]++;
+  }
+  // Ranked, so that a tone of one half covers one half of the film.
+  for (let q = 0, seen = 0; q < 65536; q++) { rank[q] = Math.min(254, Math.floor((seen + count[q] / 2) / n * 256)); seen += count[q]; }
+  const map = new Uint8Array(n);
+  for (let i = 0; i < n; i++) map[i] = rank[raw[i]];
+  return map;
+}
+// The film: toner or none at every point. `d` is the picture at film size, four bytes a point.
+// One byte a point comes back: bits 1, 2 and 4 are set where red, green and blue light passes.
+function expose(d, [TC, TM, TY, TK]) {
+  const film = new Uint8Array(d.length / 4);
+  for (let i = 0, p = 0; p < d.length; i++, p += 4) {
+    const c = INK[d[p]], m = INK[d[p + 1]], y = INK[d[p + 2]], k = BLACK[Math.min(c, m, y)], rest = 255 - k || 1;
+    if (k > TK[i]) continue;
+    film[i] = ((c - k) * 255 > TC[i] * rest ? 0 : 1) | ((m - k) * 255 > TM[i] * rest ? 0 : 2) | ((y - k) * 255 > TY[i] * rest ? 0 : 4);
+  }
+  return film;
+}
+// The film as light passed, four bytes a point. These are not screen values yet.
+function light(film, d) {
+  for (let i = 0, p = 0; i < film.length; i++, p += 4) {
+    d[p] = film[i] & 1 ? 255 : 0; d[p + 1] = film[i] & 2 ? 255 : 0; d[p + 2] = film[i] & 4 ? 255 : 0; d[p + 3] = 255;
+  }
+}
+// To the screen: dots blend as light does, so the film is scaled first and encoded after.
+function encode(d) {
+  for (let p = 0; p < d.length; p += 4) { d[p] = SCREEN[d[p]]; d[p + 1] = SCREEN[d[p + 1]]; d[p + 2] = SCREEN[d[p + 2]]; }
+}
+return {WINDOW_MM, PRINTER_DPI, POINTS_PER_DOT, ANGLES, RIGHT_TURN, SCREEN, raster, cells, filmSize, screen, expose, light, encode};
+})();
+</script>
 
 <script>
 'use strict';
@@ -531,7 +624,7 @@ let uid = 0;
 const manifest = JSON.parse($('reel-manifest').textContent || 'null');
 const newReel = () => ({name: '', title: '', subtitle: '', copies: 1,
   scenes: Array.from({length: 7}, () => ({L: null, R: null, caption: '', verdict: '', problems: []}))});
-const state = {reels: [Object.assign(newReel(), {copies: 4})], active: 0, scene: 0, turns: 0, filmFormat: 'letter', printKind: 'film'};
+const state = {reels: [Object.assign(newReel(), {copies: 4})], active: 0, scene: 0, turns: 0, filmFormat: 'letter', printKind: 'film', show: 'photo'};
 const reelNow = () => state.reels[state.active];
 const loaded = reel => reel.scenes.reduce((n, s) => n + !!s.L + !!s.R, 0);
 const isProof = reel => loaded(reel) === 0;
@@ -835,6 +928,7 @@ function renderView() {
   for (const dot of document.querySelectorAll('.dot')) dot.setAttribute('aria-current', String(Number(dot.dataset.n) === state.scene));
   [...$('strip').children].forEach((cell, n) => cell.classList.toggle('on', n === state.scene));
   renderStereo();
+  showPrint();
 }
 function renderStrip() {
   const reel = reelNow();
@@ -932,7 +1026,9 @@ try {
   if (kept.mode in stereo.sizes) stereo.mode = kept.mode;
   for (const mode in stereo.sizes) if (kept.sizes && kept.sizes[mode] > 0) stereo.sizes[mode] = kept.sizes[mode];
 } catch {}
-const stereoMax = () => Math.max(110, Math.floor(Math.min((innerWidth - 76) / 2, (innerHeight - 270) * G.windowW / G.windowH)));
+// The pair gets the height the two bars leave, less 86 px for each picture's dot and caption.
+const stereoMax = () => Math.max(110, Math.floor(Math.min((innerWidth - 76) / 2,
+  (innerHeight - $('st-top').offsetHeight - $('st-bottom').offsetHeight - 86) * G.windowW / G.windowH)));
 function sizeStereo(width) {
   const max = stereoMax(), w = Math.round(Math.max(110, Math.min(max, width == null ? stereo.sizes[stereo.mode] : width)));
   if (width != null) { stereo.sizes[stereo.mode] = w; try { localStorage.setItem('reel-preview', JSON.stringify(stereo)); } catch {} }
@@ -946,6 +1042,7 @@ function renderStereo() {
     const svg = $(i ? 'st-b' : 'st-a'), name = (eye === 'L' ? 'Left' : 'Right') + ' eye';
     svg.replaceChildren(); picture(svg, scene[eye], state.scene, eye, proof);
     svg.setAttribute('aria-label', name + ' picture');
+    $(i ? 'toner-b' : 'toner-a').dataset.eye = eye;
     $(i ? 'st-b-tag' : 'st-a-tag').textContent = name;
   });
   $('st-count').textContent = `Scene ${state.scene + 1} of 7`;
@@ -956,8 +1053,130 @@ function renderStereo() {
     : 'Look through the screen, as if at something far behind it, until the two dots become three. Keep the pair narrower than the distance between your eyes.';
   sizeStereo();
 }
-function setStereoMode(mode) { stereo.mode = mode; sizeStereo(stereo.sizes[mode]); renderStereo(); }
-function openStereo() { if (!$('stereo').open) $('stereo').showModal(); renderStereo(); }
+function setStereoMode(mode) { stereo.mode = mode; sizeStereo(stereo.sizes[mode]); renderStereo(); showPrint(); }
+function openStereo() { if (!$('stereo').open) $('stereo').showModal(); renderStereo(); showPrint(); }
+
+/* ---------- shown as a laser print ---------- */
+// Photo, or the pair as a laser print on transparency: the Toner block's dots, drawn over the stage,
+// the 3D preview and the wiggle. The screen only. The sheets and the printer get the pictures as they are.
+// A picture's film is made when its pair is first shown at a ruling, and kept as one byte a point.
+const films = new WeakMap(), drawnFilms = {}, screens = {};
+const raster = document.createElement('canvas'), plate = document.createElement('canvas');
+const lit = {L: document.createElement('canvas'), R: document.createElement('canvas')};  // the films of the pair on screen, as light
+const breathe = () => new Promise(done => setTimeout(done));
+
+// Chrome shows a picture that a page opened from disk loaded by file name, and refuses to hand its pixels back.
+function sealed(img) {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 1;
+  const ctx = canvas.getContext('2d');
+  try { ctx.drawImage(img, 0, 0, 1, 1, 0, 0, 1, 1); ctx.getImageData(0, 0, 1, 1); return false; } catch { return true; }
+}
+const sealedPair = () => EYES.some(eye => (reelNow().scenes[state.scene][eye] || {}).sealed);
+const ruling = () => sealedPair() ? 0 : +state.show || 0;  // lines per inch, or 0 for the photograph
+
+// The films of the picture in one place of the scene shown, by ruling. A drawn place, of the fit test
+// or an empty one, has a film too.
+function filmsAt(eye) {
+  const reel = reelNow(), pic = reel.scenes[state.scene][eye];
+  if (pic) return films.get(pic) || films.set(pic, {}).get(pic);
+  const key = `${isProof(reel) ? 'test' : 'empty'} ${state.scene} ${eye}`;
+  return drawnFilms[key] || (drawnFilms[key] = {});
+}
+function drawnUrl(eye) {
+  const svg = el(null, 'svg', {viewBox: `${-PIC.w / 2} ${-PIC.h / 2} ${PIC.w} ${PIC.h}`, width: Math.round(100 * PIC.w), height: Math.round(100 * PIC.h)});
+  picture(svg, null, state.scene, eye, isProof(reelNow()));
+  return 'data:image/svg+xml,' + encodeURIComponent(new XMLSerializer().serializeToString(svg));
+}
+// The four screens one eye's picture is printed under. The right eye's are turned, so that its dots
+// do not line up with the left eye's.
+async function screensAt(lpi, eye) {
+  const key = `${lpi} ${eye}`, turn = eye === 'R' ? Toner.RIGHT_TURN : 0;
+  if (!screens[key]) {
+    const maps = [], [fw, fh] = Toner.filmSize(lpi);
+    for (const deg of Toner.ANGLES) { maps.push(Toner.screen(fw, fh, lpi, deg + turn)); await breathe(); }
+    screens[key] = maps;
+  }
+  return screens[key];
+}
+async function expose(url, lpi, eye) {
+  const img = new Image();
+  img.src = url;
+  await img.decode();
+  const [rw, rh] = Toner.raster, [fw, fh] = Toner.filmSize(lpi);
+  raster.width = rw; raster.height = rh;
+  const rc = raster.getContext('2d');
+  rc.fillStyle = '#000'; rc.fillRect(0, 0, rw, rh);
+  rc.imageSmoothingQuality = 'high';
+  // A reel picture is 12.55 × 11.3 mm of film: 1255 × 1130 px. The printer's raster and the screens
+  // cover the window alone, the middle 11.75 × 10.5 mm, so the ruling counts dots across 11.75 mm.
+  const perMm = Math.min(img.naturalWidth / PIC.w, img.naturalHeight / PIC.h), sw = G.windowW * perMm, sh = G.windowH * perMm;
+  rc.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, rw, rh);
+  if (plate.width !== fw || plate.height !== fh) { plate.width = fw; plate.height = fh; }
+  const pc = plate.getContext('2d', {willReadFrequently: true});
+  pc.imageSmoothingQuality = 'high';
+  pc.drawImage(raster, 0, 0, fw, fh);
+  const points = pc.getImageData(0, 0, fw, fh).data;
+  return Toner.expose(points, await screensAt(lpi, eye));
+}
+// One film at a time, and only for the pair on screen: a scene passed on the way is never made.
+let developing = false;
+async function develop() {
+  if (developing) return;
+  developing = true;
+  try {
+    for (;;) {
+      const lpi = ruling(), eye = lpi && EYES.find(eye => filmsAt(eye)[lpi] === undefined);
+      if (!eye) break;
+      const held = filmsAt(eye), pic = reelNow().scenes[state.scene][eye];
+      try { held[lpi] = await expose(pic ? pic.url : drawnUrl(eye), lpi, eye); } catch { held[lpi] = null; }
+      await breathe();
+      paintPrint();
+    }
+  } finally { developing = false; }
+}
+function paintPrint() {
+  const lpi = ruling();
+  for (const canvas of document.querySelectorAll('.toner')) {
+    const eye = canvas.dataset.eye, film = lpi && eye ? filmsAt(eye)[lpi] : null, box = film && canvas.parentNode.getBoundingClientRect();
+    canvas.hidden = !film || !box.width;
+    if (canvas.hidden) continue;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
+    if (canvas.film === film && canvas.width === w && canvas.height === h) continue;
+    const [fw, fh] = Toner.filmSize(lpi), source = lit[eye];
+    if (source.film !== film) {
+      source.width = fw; source.height = fh;
+      const sc = source.getContext('2d', {willReadFrequently: true}), passed = sc.createImageData(fw, fh);
+      Toner.light(film, passed.data);
+      sc.putImageData(passed, 0, 0);
+      source.film = film;
+    }
+    canvas.width = w; canvas.height = h;
+    const ctx = canvas.getContext('2d', {willReadFrequently: true});
+    ctx.imageSmoothingQuality = 'high';
+    ctx.drawImage(source, 0, 0, w, h);
+    const shown = ctx.getImageData(0, 0, w, h);
+    Toner.encode(shown.data);
+    ctx.putImageData(shown, 0, 0);
+    canvas.film = film;
+  }
+}
+const SEALED_NOTE = 'To see the print, drop the reel folder on this page. Opened as a file, the page cannot read pictures it loaded by name.';
+function showPrint() {
+  const lpi = ruling(), locked = sealedPair();
+  for (const button of document.querySelectorAll('[data-as]')) {
+    button.setAttribute('aria-pressed', String(button.dataset.as === (lpi ? state.show : 'photo')));
+    button.disabled = locked && button.dataset.as !== 'photo';
+    button.title = button.disabled ? SEALED_NOTE : '';
+  }
+  $('print-note').textContent = locked ? SEALED_NOTE
+    : lpi ? `Laser print on transparency: about ${Toner.cells(lpi).join(' × ')} toner dots across the window, on a ${Toner.PRINTER_DPI} dpi printer. A model: the shop's printer and film change the result.`
+    : 'Photographic film holds the picture as shown. A laser-printed transparency breaks it into toner dots.';
+  paintPrint();
+  develop();
+}
+const resized = new ResizeObserver(paintPrint);
+for (const canvas of document.querySelectorAll('.toner')) resized.observe(canvas.parentNode);
 
 /* ---------- pictures in ---------- */
 const release = pic => { if (pic && pic.url.startsWith('blob:')) URL.revokeObjectURL(pic.url); };
@@ -966,7 +1185,7 @@ async function probe(url, name) {
   const img = new Image();
   img.src = url;
   await img.decode();
-  return {url, name, w: img.naturalWidth, h: img.naturalHeight};
+  return {url, name, w: img.naturalWidth, h: img.naturalHeight, sealed: sealed(img)};
 }
 async function readFile(file) {
   const url = URL.createObjectURL(file);
@@ -1034,11 +1253,13 @@ async function take(files, folder, slot) {
   if (first && !slot) goTo(Math.min(...read.filter(Boolean).map(item => item[0])));
   renderAll();
 }
+// Chrome refuses the entries of a drop on a page opened from disk and hands out handles there,
+// so both are asked for while the drop is still open.
 async function droppedFiles(transfer) {
-  const entries = [...transfer.items].map(item => item.webkitGetAsEntry && item.webkitGetAsEntry()).filter(Boolean);
-  if (!entries.length) return {files: [...transfer.files], folder: ''};
-  const files = [];
-  let folder = '';
+  const items = [...transfer.items].filter(item => item.kind === 'file'), plain = [...transfer.files];
+  const entries = items.map(item => item.webkitGetAsEntry && item.webkitGetAsEntry()).filter(Boolean);
+  const handles = items.map(item => item.getAsFileSystemHandle ? item.getAsFileSystemHandle().catch(() => null) : null);
+  let files = [], folder = '';
   async function walk(entry, depth) {
     if (entry.isFile) return files.push(await new Promise((ok, no) => entry.file(ok, no)));
     if (!entry.isDirectory || depth > 1) return;
@@ -1050,8 +1271,19 @@ async function droppedFiles(transfer) {
       for (const child of batch) await walk(child, depth + 1);
     }
   }
-  for (const entry of entries) await walk(entry, 0);
-  return {files, folder};
+  async function walkHandle(handle, depth) {
+    if (handle.kind === 'file') return files.push(await handle.getFile());
+    if (depth > 1) return;
+    if (!depth) folder = folder || handle.name;
+    for await (const child of handle.values()) await walkHandle(child, depth + 1);
+  }
+  try {
+    for (const entry of entries) await walk(entry, 0);
+    if (entries.length) return {files, folder};
+  } catch {}
+  files = []; folder = '';
+  try { for (const handle of await Promise.all(handles)) if (handle) await walkHandle(handle, 0); } catch {}
+  return files.length ? {files, folder} : {files: plain, folder: ''};
 }
 
 /* ---------- printing ---------- */
@@ -1090,6 +1322,7 @@ $('st-close').onclick = () => $('stereo').close();
 $('st-cross').onclick = () => setStereoMode('cross');
 $('st-parallel').onclick = () => setStereoMode('parallel');
 $('st-size').oninput = e => sizeStereo(Number(e.target.value));
+for (const button of document.querySelectorAll('[data-as]')) button.onclick = () => { state.show = button.dataset.as; showPrint(); };
 addEventListener('resize', () => { if ($('stereo').open) sizeStereo(); });
 for (const grip of document.querySelectorAll('.st-grip')) {
   // Both pictures grow from the middle, so they stay together at any size.
