@@ -1,0 +1,901 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame the pictures</title>
+<meta name="description" content="Crop photographs under a viewfinder with the proportions of a View-Master reel window, preview them as a laser-printed transparency, and sort them into reels. Pictures stay on this computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f4ecd9' stroke='%231e1a15' stroke-width='1.5'/%3E%3Cg fill='%23c2311d'%3E%3Crect x='3.5' y='13.5' width='6' height='5' rx='1'/%3E%3Crect x='22.5' y='13.5' width='6' height='5' rx='1'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2' fill='%231e1a15'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bench:#15120e;--well:#0d0b08;--card:#211c16;--ink:#f5efe3;--muted:#b6ab97;--faint:#7d7364;--line:#3b342a;--line-strong:#5a5043;
+  --accent:#c2311d;--accent-down:#a22614;--hot:#ff7a5f;--focus:#e8a33d;--ok:#8fd6a8;--warn:#f0b55a;
+  --display:Futura,"Century Gothic","Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+  --text:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --window:11.9%/13.3%;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bench);color:var(--ink);font:14px/1.45 var(--text);-webkit-font-smoothing:antialiased;display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+h1,h2,p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+code{font:.92em var(--mono)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;font-weight:600;font-size:14px;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-down);border-color:var(--accent-down)}
+.btn.small{min-height:30px;padding:0 12px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.link{border:0;background:transparent;padding:0;color:var(--muted);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;font-size:13px}
+.link:hover{color:var(--ink)}
+.label{font:500 11px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+
+/* Top bar */
+.bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line)}
+.brand{font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--muted);white-space:nowrap}
+h1{font:500 19px/1 var(--display);letter-spacing:.01em;white-space:nowrap}
+.saved{margin-left:auto;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.saved.busy{color:var(--warn)}
+
+/* Desk: loose photographs, the viewfinder, the settings of the picture in it */
+.desk{display:grid;grid-template-columns:188px minmax(0,1fr) 272px;min-height:0}
+.tray{border-right:1px solid var(--line);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
+.tray.over{background:#ffffff0a}
+.tray-head{display:flex;align-items:baseline;justify-content:space-between;padding:12px 12px 8px}
+.tray-head span{font-size:12px;color:var(--faint)}
+.loose{overflow:auto;padding:4px 12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;align-content:start}
+.loose p{grid-column:1/-1;color:var(--faint);font-size:13px;line-height:1.4}
+
+.tile{display:grid;gap:4px;min-width:0;cursor:grab;border-radius:8px}
+.chip{display:block;position:relative;aspect-ratio:1175/1050;border-radius:var(--window);overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line)}
+.chip img{position:absolute;left:50%;top:50%;height:auto;max-width:none;pointer-events:none;user-select:none}
+.tile.on .chip{box-shadow:0 0 0 2px var(--hot)}
+.tile:hover .chip{box-shadow:0 0 0 1px var(--muted)}
+.tile.on:hover .chip{box-shadow:0 0 0 2px var(--hot)}
+.cap{font-size:11.5px;line-height:1.25;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.on .cap{color:var(--ink)}
+
+.stage{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 50% 50%,#241f18 0,transparent 78%),var(--well);touch-action:none;user-select:none;min-height:0}
+.stage:focus-visible{outline-offset:-2px}
+#photo{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+#print{position:absolute;border-radius:var(--window);pointer-events:none}
+#shield{position:absolute;border-radius:var(--window);box-shadow:0 0 0 200vmax rgba(13,11,8,.5);pointer-events:none;transition:box-shadow .18s}
+.stage.hide #shield{box-shadow:0 0 0 200vmax #0d0b08}
+#shield::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1px #f5efe3cc}
+#bleed{position:absolute;border:1px dashed #f5efe366;pointer-events:none}
+.stage.hide #bleed{border-color:#f5efe326}
+#box{position:absolute;left:0;top:0;transform-origin:0 0;border:1px solid var(--hot);pointer-events:none}
+#box i{position:absolute;width:9px;height:9px;margin:-5px;background:#fff;border:1px solid #15120e;box-shadow:0 0 0 1px #ffffff40}
+#pivot{position:absolute;width:13px;height:13px;margin:-6.5px;pointer-events:none;opacity:.8;
+  background:linear-gradient(#fff,#fff) 50% 50%/1px 13px no-repeat,linear-gradient(#fff,#fff) 50% 50%/13px 1px no-repeat;filter:drop-shadow(0 0 1px #000)}
+.hud{position:absolute;left:14px;right:14px;bottom:10px;font-size:12px;line-height:1.4;color:var(--muted);text-align:center;pointer-events:none;text-shadow:0 1px 2px #000}
+.hud b{color:var(--ink);font-weight:600}
+.empty{position:absolute;inset:18px;border:1px dashed var(--line-strong);border-radius:18px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px}
+.empty h2{font:500 26px/1.1 var(--display)}
+.empty p{color:var(--muted);max-width:44ch}
+
+.panel{border-left:1px solid var(--line);overflow:auto;padding:12px 14px 18px;display:grid;gap:16px;align-content:start;min-height:0}
+.panel section{display:grid;gap:8px}
+.panel .label{margin-bottom:1px}
+.field{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.field input,.field select,.new-reel input,.reel-title{height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:#00000050;color:var(--ink);font-size:14px;min-width:0;width:100%}
+.field input:hover,.field select:hover,.reel-title:hover{border-color:var(--line-strong)}
+.field input::placeholder,.new-reel input::placeholder{color:var(--faint)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;border:0;background:transparent}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:999px;padding:2px}
+.seg button{flex:1;min-height:28px;padding:0 8px;border-radius:999px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bench)}
+.note{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.note.warn{color:var(--warn)}
+.note code{color:var(--ink)}
+.icon{width:32px;min-height:30px;padding:0;font-size:16px}
+
+/* Reels */
+.reels{border-top:1px solid var(--line);background:var(--card);max-height:40vh;display:grid;grid-template-rows:auto minmax(0,1fr)}
+.reels-head{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.reels-head p{color:var(--faint);font-size:12.5px;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.new-reel{display:flex;gap:6px;align-items:center}
+.new-reel input{width:190px;height:30px}
+.reel-list{overflow:auto;padding:4px 16px 10px}
+.reel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.reel:first-child{border-top:0}
+.reel-head{display:grid;gap:3px;min-width:0}
+.reel-title{height:28px;border-color:transparent;background:transparent;padding:0 6px;margin-left:-6px;font:500 15px var(--display)}
+.reel-title:focus{background:#00000050;border-color:var(--line-strong)}
+.reel-head span{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(7,minmax(0,92px));gap:10px}
+.slot{position:relative;min-width:0}
+.slot .hole{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);border:1px dashed var(--line-strong);font:500 15px var(--display);color:var(--faint)}
+.slot.over .hole,.slot.over .chip{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.slot .n{position:absolute;left:5px;top:3px;z-index:1;font:600 10px var(--text);color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+.slot .cap{display:none}
+.slot .ghost{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);background:#00000050;border:1px solid var(--line);font-size:10px;color:var(--faint);padding:4px;text-align:center;overflow:hidden;word-break:break-all}
+.none{color:var(--faint);font-size:13px;padding:10px 0}
+
+.drop{position:fixed;inset:10px;z-index:50;display:none;border:2px dashed var(--hot);border-radius:22px;background:rgba(21,18,14,.55);pointer-events:none;place-items:center}
+.drop.on{display:grid}
+.drop div{padding:12px 22px;border-radius:999px;background:var(--bench);border:1px solid var(--line);font:600 16px/1.3 var(--text)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:min(680px,calc(100% - 32px));padding:10px 18px;border-radius:12px;background:#2a231b;border:1px solid var(--line-strong);box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:14px}
+.toast.bad{border-color:var(--hot)}
+.over-all{position:fixed;inset:0;z-index:70;background:var(--bench);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
+.over-all h2{font:500 30px/1.1 var(--display)}
+.over-all p{color:var(--muted);max-width:56ch}
+.over-all code{color:var(--ink)}
+
+@media (max-width:1000px){
+  .desk{grid-template-columns:132px minmax(0,1fr) 232px}
+  .loose{grid-template-columns:1fr}
+  .reel{grid-template-columns:140px minmax(0,1fr)}
+  .brand{display:none}
+}
+@media (max-width:720px){
+  body{overflow:auto;grid-template-rows:auto auto auto}
+  .desk{grid-template-columns:1fr}
+  .tray{border-right:0;border-bottom:1px solid var(--line)}
+  .loose{grid-template-columns:repeat(4,1fr);max-height:150px}
+  .stage{height:62vh}
+  .panel{border-left:0;border-top:1px solid var(--line)}
+  .reels{max-height:none}
+  .reel{grid-template-columns:1fr}
+  .saved{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <span class="brand">View-Master reel maker</span>
+  <h1>Frame the pictures</h1>
+  <span class="saved" id="saved" role="status" aria-live="polite"></span>
+  <button class="btn small" id="add" type="button">Add photographs</button>
+  <input type="file" id="files" multiple accept="image/*,.heic,.heif,.dng,.tif,.tiff" hidden>
+  <button class="btn small primary" id="done" type="button">Done</button>
+</header>
+
+<main class="desk">
+  <aside class="tray" id="tray" aria-label="Photographs not in a reel">
+    <div class="tray-head"><h2 class="label">Photographs</h2><span id="loose-count"></span></div>
+    <div class="loose" id="loose"></div>
+  </aside>
+
+  <section class="stage" id="stage" tabindex="0" role="application" aria-label="Viewfinder. Drag to move the photograph, drag a handle to scale it, drag outside it to rotate. Arrow keys move it one pixel.">
+    <img id="photo" alt="" hidden>
+    <canvas id="print" hidden></canvas>
+    <div id="shield" hidden></div>
+    <div id="bleed" hidden></div>
+    <div id="box" hidden><i style="left:0;top:0"></i><i style="left:50%;top:0"></i><i style="left:100%;top:0"></i><i style="left:100%;top:50%"></i><i style="left:100%;top:100%"></i><i style="left:50%;top:100%"></i><i style="left:0;top:100%"></i><i style="left:0;top:50%"></i></div>
+    <div id="pivot" hidden></div>
+    <p class="hud" id="hud" hidden></p>
+    <div class="empty" id="empty">
+      <h2>Drop photographs here</h2>
+      <p>Camera originals work best: HEIC, JPEG, PNG or TIFF. Each one is copied into its own folder under <code>scenes/</code>, untouched, with its framing beside it. Nothing leaves this computer.</p>
+      <button class="btn primary" id="add-2" type="button">Choose photographs</button>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel" aria-label="The picture in the viewfinder" hidden>
+    <section>
+      <label class="field">Caption, printed on the reel
+        <input id="title" type="text" maxlength="60" placeholder="No caption" autocomplete="off"></label>
+      <p class="note" id="file"></p>
+    </section>
+
+    <section>
+      <h2 class="label">Frame</h2>
+      <div class="pair">
+        <label class="field">Scale, %<input id="f-scale" type="number" step="0.1" min="1" inputmode="decimal"></label>
+        <label class="field">Rotate, °<input id="f-rot" type="number" step="0.1" inputmode="decimal"></label>
+        <label class="field">Centre X, px<input id="f-x" type="number" step="1" inputmode="decimal"></label>
+        <label class="field">Centre Y, px<input id="f-y" type="number" step="1" inputmode="decimal"></label>
+      </div>
+      <label class="field">Straighten<input id="f-tilt" type="range" min="-45" max="45" step="0.1"></label>
+      <div class="row">
+        <button class="btn small icon" id="ccw" type="button" title="Turn a quarter anticlockwise" aria-label="Turn a quarter anticlockwise">&#8630;</button>
+        <button class="btn small icon" id="cw" type="button" title="Turn a quarter clockwise" aria-label="Turn a quarter clockwise">&#8631;</button>
+        <button class="btn small" id="fill" type="button" title="The largest frame that stays inside the photograph">Fill frame</button>
+        <button class="btn small" id="undo" type="button" title="Undo (⌘Z)">Undo</button>
+      </div>
+      <p class="note" id="res"></p>
+      <p class="note warn" id="past" hidden>The frame reaches past the photograph. The gap is filled with its mirror image.</p>
+    </section>
+
+    <section>
+      <h2 class="label">Outside the window</h2>
+      <div class="seg" role="group" aria-label="Outside the window">
+        <button type="button" data-mask="dim" aria-pressed="true">Dimmed</button><button type="button" data-mask="hide" aria-pressed="false">Hidden</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="label">Shown as</h2>
+      <div class="seg" role="group" aria-label="Shown as">
+        <button type="button" data-show="photo" aria-pressed="true">Photo</button><button type="button" data-show="230" aria-pressed="false">Print, 230 lpi</button><button type="button" data-show="170" aria-pressed="false">170 lpi</button>
+      </div>
+      <p class="note" id="print-note">Photographic film holds the picture as shown. A laser-printed transparency breaks it into toner dots.</p>
+    </section>
+
+    <section>
+      <h2 class="label">Reel</h2>
+      <div class="pair">
+        <label class="field">Reel<select id="p-reel"></select></label>
+        <label class="field">Slot<select id="p-slot"></select></label>
+      </div>
+      <button class="link" id="remove" type="button" hidden>Move this photograph's folder to the Trash</button>
+    </section>
+  </aside>
+</main>
+
+<section class="reels" aria-label="Reels">
+  <div class="reels-head">
+    <h2 class="label">Reels</h2>
+    <p>Drag a photograph into a slot. Drag it to another slot, or back to the photographs, to change your mind.</p>
+    <form class="new-reel" id="new-reel">
+      <label class="sr" for="reel-name">Name of a new reel</label>
+      <input id="reel-name" type="text" maxlength="60" placeholder="Name a new reel" autocomplete="off" required>
+      <button class="btn small" type="submit">Add reel</button>
+    </form>
+  </div>
+  <div class="reel-list" id="reel-list"></div>
+</section>
+
+<div class="drop" id="drop"><div>Drop to add photographs</div></div>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script>
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const stage = $('stage'), photo = $('photo'), box = $('box'), shield = $('shield'), bleed = $('bleed'), pivot = $('pivot'), print = $('print');
+const TYPE = 'application/x-vmreel-scene';
+const HANDLES = [[0, 0], [.5, 0], [1, 0], [1, .5], [1, 1], [.5, 1], [0, 1], [0, .5]];
+const WINDOW_MM = [11.75, 10.5], PRINTER_DPI = 1200, PREVIEW_SIDE = 2400, THUMB_SIDE = 360;
+const ROTATE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M5 15a7.5 7.5 0 0 1 14 0M2.5 11.5 5 15.5l4-2M21.5 11.5 19 15.5l-4-2' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 15a7.5 7.5 0 0 1 14 0M2.5 11.5 5 15.5l4-2M21.5 11.5 19 15.5l-4-2' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, crosshair`;
+
+let OUT = {w: 1255, h: 1130, vw: 1175, vh: 1050}, SLOTS = 7;
+const state = {scenes: [], reels: [], problems: [], sel: null, mask: 'dim', show: 'photo', root: ''};
+const views = new Map();    // framings changed here, by scene name: {cx, cy, h, rot} in photo pixels and degrees
+const undo = new Map();     // earlier framings, by scene name
+const G = {};               // the viewfinder on screen, and the photograph's placement under it
+let drag = null, dragging = null, saving = null, pending = null;
+
+const rad = d => d * Math.PI / 180;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const scene = name => state.scenes.find(s => s.name === name);
+const current = () => scene(state.sel);
+const tidy = (v, places) => String(+v.toFixed(places));
+const spin = d => { d = ((d + 180) % 360 + 360) % 360 - 180; return d === -180 ? 180 : d; };
+
+/* ---- Framing: which part of the photograph the frame holds ---- */
+
+// The largest frame that stays inside the photograph when it is turned by `rot`.
+function fill(s, rot) {
+  const a = OUT.w / OUT.h, c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot)));
+  return {cx: s.width / 2, cy: s.height / 2, h: Math.min(s.width / (a * c + n), s.height / (a * n + c)), rot};
+}
+function viewOf(s) {
+  if (views.has(s.name)) return views.get(s.name);
+  const rot = +s.crop.rotate || 0, base = fill(s, 90 * Math.round(rot / 90));
+  return {cx: s.crop.center ? +s.crop.center[0] : base.cx, cy: s.crop.center ? +s.crop.center[1] : base.cy, h: +s.crop.height || base.h, rot};
+}
+function limit(s, v) {
+  v.h = Math.min(Math.max(v.h, OUT.h / 8), 6 * Math.max(s.width, s.height));
+  v.rot = spin(v.rot);
+  return v;
+}
+// Change the framing of the picture in the viewfinder, remember the one before, and save.
+function change(fn, keep) {
+  const s = current();
+  if (!s) return;
+  const before = {...viewOf(s)}, v = limit(s, fn({...before}) || before);
+  if (['cx', 'cy', 'h', 'rot'].every(k => Math.abs(v[k] - before[k]) < 1e-9)) return;
+  if (keep !== false) remember(s, before);
+  views.set(s.name, v);
+  draw();
+  refitSoon();
+  save(s);
+}
+function remember(s, v) {
+  const list = undo.get(s.name) || [];
+  list.push(v);
+  if (list.length > 200) list.shift();
+  undo.set(s.name, list);
+}
+function stepBack() {
+  const s = current(), list = s && undo.get(s.name);
+  if (!list || !list.length) return;
+  views.set(s.name, list.pop());
+  refit();
+  save(s);
+}
+
+/* ---- The server: every change is written to the folder at once ---- */
+
+async function post(path, body) {
+  const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await res.json().catch(() => ({error: `The tool answered ${res.status}.`}));
+  if (!res.ok) throw new Error(data.error || `The tool answered ${res.status}.`);
+  return data;
+}
+async function act(path, body) {
+  try { await flush(); adopt(await post(path, body)); return true; }
+  catch (error) { toast(error.message, true); return false; }
+}
+function save(s) {
+  pending = s.name;
+  note('Saving…', true);
+  clearTimeout(saving);
+  saving = setTimeout(flush, 350);
+}
+async function flush() {
+  clearTimeout(saving);
+  const name = pending, s = scene(name);
+  pending = null;
+  if (!s) return;
+  const v = viewOf(s);
+  try {
+    const data = await post('api/scene', {name, crop: {center: [v.cx, v.cy], height: v.h, rotate: v.rot}});
+    const fresh = data.scenes.find(x => x.name === name);
+    if (fresh) s.crop = fresh.crop;
+    if (!pending) note(`Saved to ${s.path}/scene.yaml`);
+  } catch (error) { toast(error.message, true); note('Not saved', true); }
+}
+function adopt(data) {
+  OUT = {w: data.output.size[0], h: data.output.size[1], vw: data.output.visible[0], vh: data.output.visible[1]};
+  SLOTS = data.slots;
+  Object.assign(state, {scenes: data.scenes, reels: data.reels, root: data.root});
+  for (const name of [...views.keys()]) if (!scene(name)) { views.delete(name); undo.delete(name); }
+  state.problems = data.problems;
+  for (const name of [...views.keys()]) if (name !== state.sel && name !== pending) views.delete(name);  // follow the files
+  if (!current()) state.sel = (loose()[0] || state.scenes[0] || {}).name || null;
+  render();
+  if (!drag) refit(true);
+}
+function note(text, busy) { $('saved').textContent = text; $('saved').classList.toggle('busy', !!busy); }
+let toastTimer;
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text; t.classList.toggle('bad', !!bad); t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 9000 : 3500);
+}
+
+/* ---- Tiles: a photograph as framed, in the shape of the reel window ---- */
+
+function chipStyle(s) {
+  const v = viewOf(s), across = v.h * OUT.vw / OUT.h, ox = v.cx / s.width * 100, oy = v.cy / s.height * 100;
+  return `width:${s.width / across * 100}%;transform-origin:${ox}% ${oy}%;transform:translate(${-ox}%,${-oy}%) rotate(${v.rot}deg)`;
+}
+function tile(s) {
+  const el = document.createElement('div');  // not a button: Firefox starts no drag from one
+  el.className = 'tile' + (s.name === state.sel ? ' on' : ''); el.draggable = true; el.dataset.scene = s.name;
+  el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-pressed', String(s.name === state.sel));
+  el.title = s.title || s.name;
+  el.setAttribute('aria-label', `${s.title || s.name}: show in the viewfinder`);
+  el.innerHTML = `<span class="chip"><img alt="" draggable="false" src="photo/${encodeURIComponent(s.name)}/thumb.jpg?v=${s.version}" style="${chipStyle(s)}"></span><span class="cap">${esc(s.title || s.name)}</span>`;
+  return el;
+}
+function syncTile(s) {
+  for (const img of document.querySelectorAll(`.tile[data-scene="${CSS.escape(s.name)}"] img`)) img.style.cssText = chipStyle(s);
+}
+const loose = () => {
+  const placed = new Set(state.reels.flatMap(r => r.slots.filter(Boolean).map(x => x.scene)));
+  return state.scenes.filter(s => !placed.has(s.name));
+};
+const placeOf = name => {
+  for (const reel of state.reels) { const i = reel.slots.findIndex(x => x && x.scene === name); if (i >= 0) return {reel: reel.name, slot: i + 1}; }
+  return null;
+};
+
+function render() {
+  const free = loose(), list = $('loose');
+  list.replaceChildren(...free.map(tile));
+  if (!free.length) list.innerHTML = `<p>${state.scenes.length ? 'Every photograph is in a reel.' : 'Photographs you add wait here until they go into a reel.'}</p>`;
+  for (const problem of state.problems) list.insertAdjacentHTML('beforeend', `<p>Skipped: ${esc(problem)}</p>`);
+  $('loose-count').textContent = free.length ? `${free.length} loose` : '';
+
+  const reels = $('reel-list');
+  reels.replaceChildren(...state.reels.map(reel => {
+    const el = document.createElement('div');
+    el.className = 'reel'; el.dataset.reel = reel.name;
+    const filled = reel.slots.filter(Boolean).length;
+    el.innerHTML = `<div class="reel-head"><input class="reel-title" type="text" maxlength="60" value="${esc(reel.title)}" aria-label="Name of reel ${esc(reel.name)}"><span>${filled} of ${SLOTS} · ${esc(reel.path)}${reel.extra ? ` · ${reel.extra} more in the file` : ''}</span></div><ol class="slots"></ol>`;
+    const slots = el.querySelector('.slots');
+    reel.slots.forEach((held, i) => {
+      const li = document.createElement('li');
+      li.className = 'slot'; li.dataset.reel = reel.name; li.dataset.slot = i + 1;
+      const s = held && scene(held.scene);
+      if (s) { li.innerHTML = `<span class="n">${i + 1}</span>`; li.append(tile(s)); }
+      else if (held) li.innerHTML = `<span class="n">${i + 1}</span><span class="ghost" title="Not a folder in scenes/">${esc(held.path)}</span>`;
+      else li.innerHTML = `<span class="hole">${i + 1}</span>`;
+      slots.append(li);
+    });
+    return el;
+  }));
+  if (!state.reels.length) reels.innerHTML = '<p class="none">No reel yet. Name one above, then drag seven photographs into its slots.</p>';
+  panel();
+  draw();
+}
+
+/* ---- The panel: the picture in the viewfinder, in numbers ---- */
+
+function panel() {
+  const s = current();
+  $('panel').hidden = !s;
+  for (const id of ['photo', 'shield', 'bleed', 'box', 'pivot', 'hud']) $(id).hidden = !s;
+  $('empty').hidden = !!s || state.scenes.length > 0;
+  if (!s) { print.hidden = true; return; }
+  if (document.activeElement !== $('title')) $('title').value = s.title;
+  $('file').innerHTML = `<code>${esc(s.path)}</code> · ${s.width} × ${s.height} px`;
+  const at = placeOf(s.name), reelSel = $('p-reel'), slotSel = $('p-slot');
+  reelSel.innerHTML = '<option value="">Not in a reel</option>' + state.reels.map(r => `<option value="${esc(r.name)}"${at && at.reel === r.name ? ' selected' : ''}>${esc(r.title)}</option>`).join('');
+  const reel = at && state.reels.find(r => r.name === at.reel);
+  slotSel.disabled = !reel;
+  slotSel.innerHTML = reel ? reel.slots.map((held, i) => {
+    const who = held && held.scene !== s.name ? ` · ${(scene(held.scene) || {}).title || held.scene || held.path}` : '';
+    return `<option value="${i + 1}"${at.slot === i + 1 ? ' selected' : ''}>${i + 1}${esc(who)}</option>`;
+  }).join('') : '<option>–</option>';
+  $('remove').hidden = !!at;
+  for (const b of document.querySelectorAll('[data-mask]')) b.setAttribute('aria-pressed', String(b.dataset.mask === state.mask));
+  for (const b of document.querySelectorAll('[data-show]')) b.setAttribute('aria-pressed', String(b.dataset.show === state.show));
+  stage.classList.toggle('hide', state.mask === 'hide');
+}
+function readout(s, v) {
+  const set = (id, text) => { if (document.activeElement !== $(id)) $(id).value = text; };
+  set('f-scale', tidy(100 * OUT.h / v.h, 1));
+  set('f-rot', tidy(v.rot, 2));
+  set('f-x', tidy(v.cx, 0));
+  set('f-y', tidy(v.cy, 0));
+  set('f-tilt', tidy(v.rot - 90 * Math.round(v.rot / 90), 1));
+  $('undo').disabled = !(undo.get(s.name) || []).length;
+  const per = v.h / OUT.h;
+  $('res').textContent = per >= 1
+    ? `${tidy(per, 2)} photo pixels for each of the reel picture's ${OUT.w} × ${OUT.h}.`
+    : `Enlarged ${tidy(1 / per, 2)}×: ${tidy(per, 2)} photo pixels for each reel pixel, softer than the reel picture can hold.`;
+  $('res').classList.toggle('warn', per < 1);
+  // The frame's corners, in photo pixels.
+  const c = Math.cos(rad(v.rot)), n = Math.sin(rad(v.rot)), hw = v.h * OUT.w / OUT.h / 2, hh = v.h / 2;
+  $('past').hidden = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].every(([x, y]) => {
+    const px = v.cx + c * x + n * y, py = v.cy - n * x + c * y;
+    return px >= -0.5 && py >= -0.5 && px <= s.width + 0.5 && py <= s.height + 0.5;
+  });
+}
+
+/* ---- The viewfinder ---- */
+
+const fullFrame = () => Math.max(120, Math.min(0.62 * G.sw, 0.74 * G.sh * OUT.w / OUT.h));
+function layout() {
+  const r = stage.getBoundingClientRect();
+  G.sw = r.width; G.sh = r.height;
+  G.fw = fullFrame() * (G.zoom || 1);
+  G.fh = G.fw * OUT.h / OUT.w;
+  G.fx = G.sw / 2; G.fy = G.sh / 2 - 8;
+  G.ww = G.fw * OUT.vw / OUT.w; G.wh = G.fh * OUT.vh / OUT.h;
+  const put = (el, w, h) => Object.assign(el.style, {left: G.fx - w / 2 + 'px', top: G.fy - h / 2 + 'px', width: w + 'px', height: h + 'px'});
+  put(shield, G.ww, G.wh); put(print, G.ww, G.wh); put(bleed, G.fw, G.fh);
+  pivot.style.left = G.fx + 'px'; pivot.style.top = G.fy + 'px';
+}
+function draw() {
+  const s = current();
+  if (!s || !G.sw) return;
+  const v = viewOf(s), k = G.fh / v.h, cos = Math.cos(rad(v.rot)), sin = Math.sin(rad(v.rot));
+  const e = G.fx - k * (cos * v.cx - sin * v.cy), f = G.fy - k * (sin * v.cx + cos * v.cy);
+  const ps = Math.min(1, PREVIEW_SIDE / Math.max(s.width, s.height)), m = k / ps;
+  Object.assign(G, {k, cos, sin, e, f, m, pw: s.width * ps, ph: s.height * ps});
+  const src = `photo/${encodeURIComponent(s.name)}/preview.jpg?v=${s.version}`;
+  if (photo.dataset.src !== src) { photo.dataset.src = src; photo.style.visibility = 'hidden'; photo.src = src; }
+  photo.style.width = G.pw + 'px'; photo.style.height = G.ph + 'px';
+  photo.style.transform = `matrix(${m * cos},${m * sin},${-m * sin},${m * cos},${e},${f})`;
+  box.style.width = s.width * k + 'px'; box.style.height = s.height * k + 'px';
+  box.style.transform = `matrix(${cos},${sin},${-sin},${cos},${e},${f})`;
+  readout(s, v);
+  syncTile(s);
+  hud();
+  printed();
+}
+function hud() {
+  const lpi = +state.show;
+  $('hud').innerHTML = lpi
+    ? `<b>Laser print on transparency, ${lpi} lines per inch.</b> About ${Math.round(WINDOW_MM[0] / 25.4 * lpi)} × ${Math.round(WINDOW_MM[1] / 25.4 * lpi)} dots across the ${WINDOW_MM[0]} × ${WINDOW_MM[1]} mm window. A model: the shop's printer and film change the result.`
+    : 'Drag to move · a handle to scale · outside the photograph to rotate · <b>Shift</b> constrains · <b>Alt</b> scales about the centre · click outside the window to hide what is cut off';
+  $('print-note').textContent = lpi
+    ? 'Cyan, magenta, yellow and black screens at this ruling, on a 1200 dpi printer. The viewer enlarges the dots with the picture.'
+    : 'Photographic film holds the picture as shown. A laser-printed transparency breaks it into toner dots.';
+}
+
+// The viewfinder is drawn smaller, down to 6/10, when that keeps the photograph's handles on the stage.
+// Checked after a change, never during a drag.
+let fitting = 0, fitTimer;
+function fitTarget() {
+  const s = current();
+  if (!s || !G.sw) return 1;
+  const v = viewOf(s), k = fullFrame() * OUT.h / OUT.w / v.h, c = Math.cos(rad(v.rot)), n = Math.sin(rad(v.rot));
+  let x = 1, y = 1;
+  for (const [px, py] of [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]]) {
+    const dx = px - v.cx, dy = py - v.cy;
+    x = Math.max(x, Math.abs(k * (c * dx - n * dy)));
+    y = Math.max(y, Math.abs(k * (n * dx + c * dy)));
+  }
+  return Math.min(1, Math.max(0.6, Math.min((G.sw / 2 - 26) / x, (G.sh / 2 - 34) / y)));
+}
+function refit(now) {
+  cancelAnimationFrame(fitting);
+  clearTimeout(fitTimer);
+  const from = G.zoom || 1, to = fitTarget(), began = performance.now();
+  const smooth = !now && !matchMedia('(prefers-reduced-motion: reduce)').matches && Math.abs(to - from) > 0.004;
+  const step = () => {
+    const t = smooth ? Math.min(1, (performance.now() - began) / 180) : 1;
+    G.zoom = from + (to - from) * t * (2 - t);
+    layout();
+    draw();
+    if (t < 1) fitting = requestAnimationFrame(step);
+  };
+  step();
+}
+const refitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(refit, 260); };
+
+// Where a point of the stage falls on the photograph's box, and what a press there does.
+function locate(x, y) {
+  const s = current(), dx = x - G.e, dy = y - G.f;
+  const lx = G.cos * dx + G.sin * dy, ly = -G.sin * dx + G.cos * dy, w = s.width * G.k, h = s.height * G.k;
+  const handle = HANDLES.find(([u, v]) => Math.abs(lx - u * w) <= 10 && Math.abs(ly - v * h) <= 10);
+  if (handle) return {zone: 'scale', handle};
+  return {zone: lx >= 0 && lx <= w && ly >= 0 && ly <= h ? 'move' : 'rotate'};
+}
+const onStage = (u, v) => {
+  const s = current(), x = u * s.width * G.k, y = v * s.height * G.k;
+  return [G.e + G.cos * x - G.sin * y, G.f + G.sin * x + G.cos * y];
+};
+function cursorFor(hit) {
+  if (hit.zone === 'move') return 'move';
+  if (hit.zone === 'rotate') return ROTATE;
+  const [u, v] = hit.handle, a = Math.atan2(v - .5, u - .5) * 180 / Math.PI + viewOf(current()).rot;
+  return ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][((Math.round(a / 45) % 4) + 4) % 4];
+}
+const point = ev => { const r = stage.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+const inWindow = (x, y) => Math.abs(x - G.fx) <= G.ww / 2 && Math.abs(y - G.fy) <= G.wh / 2;
+
+// The photo pixel under a stage point stays there while the scale changes by `by`.
+function scaleAbout(v0, ax, ay, by) {
+  const k0 = G.fh / v0.h, c = Math.cos(rad(v0.rot)), n = Math.sin(rad(v0.rot)), dx = ax - G.fx, dy = ay - G.fy;
+  const ux = c * dx + n * dy, uy = -n * dx + c * dy, k1 = k0 * by;
+  return {cx: v0.cx + ux / k0 - ux / k1, cy: v0.cy + uy / k0 - uy / k1, h: G.fh / k1, rot: v0.rot};
+}
+function moveBy(v0, dx, dy) {
+  const k = G.fh / v0.h, c = Math.cos(rad(v0.rot)), n = Math.sin(rad(v0.rot));
+  return {...v0, cx: v0.cx - (c * dx + n * dy) / k, cy: v0.cy - (-n * dx + c * dy) / k};
+}
+
+stage.addEventListener('pointerdown', ev => {
+  const s = current();
+  if (!s || ev.button !== 0 || ev.target.closest('.empty')) return;
+  cancelAnimationFrame(fitting);
+  clearTimeout(fitTimer);
+  const [x, y] = point(ev), hit = locate(x, y), v0 = {...viewOf(s)};
+  drag = {...hit, x, y, v0, moved: false, outside: !inWindow(x, y), id: ev.pointerId};
+  if (hit.zone === 'scale') {
+    const [u, v] = hit.handle;
+    drag.at = onStage(u, v); drag.far = onStage(1 - u, 1 - v);
+  }
+  stage.setPointerCapture(ev.pointerId);
+  stage.focus({preventScroll: true});
+  ev.preventDefault();
+});
+stage.addEventListener('pointermove', ev => {
+  const s = current();
+  if (!s) return;
+  const [x, y] = point(ev);
+  if (!drag) { stage.style.cursor = cursorFor(locate(x, y)); return; }
+  if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 4) return;
+  drag.moved = true;
+  let v;
+  if (drag.zone === 'move') {
+    let dx = x - drag.x, dy = y - drag.y;
+    if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    v = moveBy(drag.v0, dx, dy);
+  } else if (drag.zone === 'rotate') {
+    const turn = (Math.atan2(y - G.fy, x - G.fx) - Math.atan2(drag.y - G.fy, drag.x - G.fx)) * 180 / Math.PI;
+    v = {...drag.v0, rot: drag.v0.rot + turn};
+    if (ev.shiftKey) v.rot = 15 * Math.round(v.rot / 15);
+  } else {
+    // The handle follows the pointer along the line from the anchor: the far handle, or the centre with Alt.
+    const [ax, ay] = ev.altKey ? [G.fx, G.fy] : drag.far, hx = drag.at[0] - ax, hy = drag.at[1] - ay;
+    const px = x - (drag.x - drag.at[0]) - ax, py = y - (drag.y - drag.at[1]) - ay;
+    const by = Math.max(0.02, (px * hx + py * hy) / (hx * hx + hy * hy || 1));
+    v = scaleAbout(drag.v0, ax, ay, by);
+  }
+  views.set(s.name, limit(s, v));
+  draw();
+});
+function release(ev, cancel) {
+  if (!drag) return;
+  const s = current(), d = drag;
+  drag = null;
+  if (stage.hasPointerCapture(d.id)) stage.releasePointerCapture(d.id);
+  if (!s) return;
+  const v = viewOf(s), same = ['cx', 'cy', 'h', 'rot'].every(key => Math.abs(v[key] - d.v0[key]) < 1e-9);
+  if (cancel || !d.moved || same) {
+    views.set(s.name, d.v0);
+    if (!cancel && !d.moved && d.outside) setMask(state.mask === 'dim' ? 'hide' : 'dim');
+    refit();
+    return;
+  }
+  remember(s, d.v0);
+  refit();
+  save(s);
+}
+stage.addEventListener('pointerup', ev => release(ev, false));
+stage.addEventListener('pointercancel', ev => release(ev, true));
+stage.addEventListener('wheel', ev => {
+  if (!current()) return;
+  ev.preventDefault();
+  const [x, y] = point(ev), by = Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.012 : 0.0016));
+  change(v => scaleAbout(v, x, y, by), !wheelRun());
+}, {passive: false});
+let wheelAt = 0;
+const wheelRun = () => { const now = performance.now(), running = now - wheelAt < 400; wheelAt = now; return running; };
+// Trackpad pinch and twist in Safari.
+let gesture = null;
+stage.addEventListener('gesturestart', ev => { ev.preventDefault(); const s = current(); if (s) { gesture = {...viewOf(s)}; remember(s, gesture); } });
+stage.addEventListener('gesturechange', ev => {
+  ev.preventDefault();
+  if (!gesture) return;
+  const [x, y] = point(ev), v = scaleAbout(gesture, x, y, ev.scale);
+  change(() => ({...v, rot: gesture.rot + ev.rotation}), false);
+});
+stage.addEventListener('gestureend', ev => { ev.preventDefault(); gesture = null; });
+
+document.addEventListener('keydown', ev => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName);
+  if (ev.key === 'Escape' && drag) { release(ev, true); return; }
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); stepBack(); return; }
+  if (typing || ev.metaKey || ev.ctrlKey || ev.altKey || !current()) return;
+  const step = ev.shiftKey ? 10 : 1, arrows = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]};
+  if (arrows[ev.key]) { ev.preventDefault(); change(v => moveBy(v, ...arrows[ev.key])); }
+  else if (ev.key === 'm') setMask(state.mask === 'dim' ? 'hide' : 'dim');
+  else if (ev.key === 'p') setShow({photo: '230', 230: '170', 170: 'photo'}[state.show]);
+});
+
+/* ---- Laser print on transparency: four toner screens over the window ---- */
+
+const raster = document.createElement('canvas'), film = document.createElement('canvas'), screensFor = {};
+const POINTS_PER_DOT = 11;  // the film is drawn this finely, then scaled to the screen in linear light
+const INK = Uint8Array.from({length: 256}, (_, v) => {  // sRGB value to the share of light the toner must stop
+  const c = v / 255, lin = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return Math.round(255 * (1 - lin));
+});
+const SCREEN = Uint8Array.from({length: 256}, (_, v) => {  // share of light passed, back to an sRGB value
+  const lin = v / 255;
+  return Math.round(255 * (lin <= 0.0031308 ? lin * 12.92 : 1.055 * lin ** (1 / 2.4) - 0.055));
+});
+// Black toner comes in only where all three colours run dark, as a printer's separation does:
+// light greys are built from colour dots, which show less than black ones.
+const BLACK = Uint8Array.from({length: 256}, (_, grey) => Math.round(255 * Math.max(0, (grey / 255 - 0.3) / 0.7) ** 1.6));
+// One threshold per point of the film and toner: a dot grows from each cell centre as the tone darkens.
+function screens(w, h, lpi) {
+  const key = `${w}x${h}@${lpi}`;
+  if (screensFor.key === key) return screensFor.maps;
+  const pitch = w / (WINDOW_MM[0] / 25.4 * lpi), n = w * h, maps = [];
+  for (const deg of [15, 75, 0, 45]) {  // cyan, magenta, yellow, black
+    const c = Math.cos(rad(deg)) * 2 * Math.PI / pitch, s = Math.sin(rad(deg)) * 2 * Math.PI / pitch;
+    const raw = new Uint16Array(n), count = new Uint32Array(65536), rank = new Uint8Array(65536);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      raw[i] = Math.round((0.5 - 0.25 * (Math.cos(x * c + y * s) + Math.cos(y * c - x * s))) * 65535);
+      count[raw[i]]++;
+    }
+    // Ranked, so that a tone of one half covers one half of the film.
+    for (let q = 0, seen = 0; q < 65536; q++) { rank[q] = Math.min(254, Math.floor((seen + count[q] / 2) / n * 256)); seen += count[q]; }
+    maps.push(Uint8Array.from(raw, q => rank[q]));
+  }
+  Object.assign(screensFor, {key, maps});
+  return maps;
+}
+let printQueued = false;
+function printed() {
+  if (printQueued) return;
+  printQueued = true;
+  requestAnimationFrame(() => { printQueued = false; drawPrint(); });
+}
+function drawPrint() {
+  const lpi = +state.show, s = current();
+  print.hidden = !lpi || !s;
+  if (print.hidden || !photo.complete || !photo.naturalWidth) return;
+  // The printer's raster: the window is this many of its pixels wide, and holds no finer detail.
+  const rw = Math.round(WINDOW_MM[0] / 25.4 * PRINTER_DPI), rh = Math.round(WINDOW_MM[1] / 25.4 * PRINTER_DPI), q = rw / G.ww;
+  raster.width = rw; raster.height = rh;
+  const rc = raster.getContext('2d');
+  rc.fillStyle = '#000'; rc.fillRect(0, 0, rw, rh);
+  rc.imageSmoothingQuality = 'high';
+  rc.setTransform(q * G.m * G.cos, q * G.m * G.sin, -q * G.m * G.sin, q * G.m * G.cos, q * (G.e - G.fx + G.ww / 2), q * (G.f - G.fy + G.wh / 2));
+  rc.drawImage(photo, 0, 0, G.pw, G.ph);
+  // The film: toner or none at every point. Values are light passed, not screen values.
+  const fw = Math.round(WINDOW_MM[0] / 25.4 * lpi * POINTS_PER_DOT), fh = Math.round(fw * WINDOW_MM[1] / WINDOW_MM[0]);
+  if (film.width !== fw || film.height !== fh) { film.width = fw; film.height = fh; }
+  const fc = film.getContext('2d', {willReadFrequently: true});
+  fc.imageSmoothingQuality = 'high';
+  fc.drawImage(raster, 0, 0, fw, fh);
+  const image = fc.getImageData(0, 0, fw, fh), d = image.data, [TC, TM, TY, TK] = screens(fw, fh, lpi);
+  for (let i = 0, p = 0; p < d.length; i++, p += 4) {
+    const c = INK[d[p]], m = INK[d[p + 1]], y = INK[d[p + 2]], k = BLACK[Math.min(c, m, y)], rest = 255 - k || 1;
+    const light = k > TK[i] ? 0 : 255;
+    d[p] = (c - k) * 255 > TC[i] * rest ? 0 : light;
+    d[p + 1] = (m - k) * 255 > TM[i] * rest ? 0 : light;
+    d[p + 2] = (y - k) * 255 > TY[i] * rest ? 0 : light;
+  }
+  fc.putImageData(image, 0, 0);
+  // To the screen: dots blend as light does, so the film is scaled first and encoded after.
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(G.ww * dpr), h = Math.round(G.wh * dpr);
+  if (print.width !== w || print.height !== h) { print.width = w; print.height = h; }
+  const ctx = print.getContext('2d', {willReadFrequently: true});
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(film, 0, 0, w, h);
+  const shown = ctx.getImageData(0, 0, w, h), e = shown.data;
+  for (let p = 0; p < e.length; p += 4) { e[p] = SCREEN[e[p]]; e[p + 1] = SCREEN[e[p + 1]]; e[p + 2] = SCREEN[e[p + 2]]; }
+  ctx.putImageData(shown, 0, 0);
+}
+photo.addEventListener('load', () => { photo.style.visibility = ''; printed(); });
+
+/* ---- Controls ---- */
+
+function setMask(mask) { state.mask = mask; panel(); }
+function setShow(show) { state.show = show; panel(); hud(); printed(); }
+function select(name) {
+  if (state.sel === name) return;
+  flush();
+  state.sel = name;
+  render();
+  refit(true);
+}
+for (const b of document.querySelectorAll('[data-mask]')) b.onclick = () => setMask(b.dataset.mask);
+for (const b of document.querySelectorAll('[data-show]')) b.onclick = () => setShow(b.dataset.show);
+
+const typed = (id, fn) => $(id).addEventListener('change', ev => {
+  const value = parseFloat(ev.target.value);
+  if (Number.isFinite(value)) change(v => fn(v, value));
+  ev.target.blur();
+});
+typed('f-scale', (v, pct) => scaleAbout(v, G.fx, G.fy, (G.fh / (100 * OUT.h / Math.max(pct, 0.5))) / (G.fh / v.h)));
+typed('f-rot', (v, deg) => ({...v, rot: deg}));
+typed('f-x', (v, x) => ({...v, cx: x}));
+typed('f-y', (v, y) => ({...v, cy: y}));
+let tilting = false;
+$('f-tilt').addEventListener('input', ev => {
+  const tilt = parseFloat(ev.target.value);
+  change(v => ({...v, rot: 90 * Math.round(v.rot / 90) + tilt}), !tilting);
+  tilting = true;
+});
+$('f-tilt').addEventListener('change', () => { tilting = false; });
+$('cw').onclick = () => change(v => ({...v, rot: v.rot + 90}));
+$('ccw').onclick = () => change(v => ({...v, rot: v.rot - 90}));
+$('fill').onclick = () => change(v => fill(current(), v.rot));
+$('undo').onclick = stepBack;
+
+$('title').addEventListener('change', async ev => {
+  const s = current();
+  if (!s) return;
+  await act('api/scene', {name: s.name, title: ev.target.value});
+});
+$('p-reel').addEventListener('change', ev => {
+  const s = current(), reel = state.reels.find(r => r.name === ev.target.value);
+  if (!reel) { act('api/place', {scene: s.name, reel: null, slot: null}); return; }
+  const free = reel.slots.findIndex(x => !x);
+  if (free < 0) { toast(`${reel.title} is full. Drag a photograph out of it first.`, true); panel(); return; }
+  act('api/place', {scene: s.name, reel: reel.name, slot: free + 1});
+});
+$('p-slot').addEventListener('change', ev => {
+  const s = current(), at = placeOf(s.name);
+  if (at) act('api/place', {scene: s.name, reel: at.reel, slot: +ev.target.value});
+});
+$('remove').onclick = async () => {
+  const s = current();
+  if (s && confirm(`Move ${s.path} to the Trash? The folder holds this tool's copy of the photograph and its framing.`)) await act('api/remove', {name: s.name});
+};
+$('new-reel').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (await act('api/reel', {title: $('reel-name').value})) $('reel-name').value = '';
+});
+$('reel-list').addEventListener('change', ev => {
+  const input = ev.target.closest('.reel-title');
+  if (input) act('api/reel', {name: input.closest('.reel').dataset.reel, title: input.value}).then(ok => { if (!ok) render(); });
+});
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('.tile');
+  if (t) select(t.dataset.scene);
+});
+document.addEventListener('keydown', ev => {
+  const t = (ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.tile');
+  if (t) { ev.preventDefault(); select(t.dataset.scene); }
+});
+$('done').onclick = async () => {
+  await flush();
+  try { await post('api/done', {}); } catch (error) { toast(error.message, true); return; }
+  const filled = state.reels.filter(r => r.slots.some(Boolean));
+  const page = document.createElement('div');
+  page.className = 'over-all';
+  page.innerHTML = `<h2>The framing tool has stopped</h2><p>Everything is saved in <code>${esc(state.root)}</code>: each photograph and its framing under <code>scenes/</code>, each reel under <code>reels/</code>.</p>`
+    + (filled.length ? `<p>Next, the stereo pairs: ${filled.map(r => `<code>uv run vmreel reel ${esc(r.path)}</code>`).join('<br>')}</p>` : '')
+    + '<p>Open it again with <code>uv run vmreel frame</code>. You can close this tab.</p>';
+  document.body.append(page);
+};
+
+/* ---- Adding photographs, and dragging them into reels ---- */
+
+async function addFiles(files) {
+  let first = null, n = 0;
+  for (const file of files) {
+    note(`Reading ${++n} of ${files.length}: ${file.name}`, true);
+    try {
+      const res = await fetch(`api/photos?name=${encodeURIComponent(file.name)}&modified=${Math.round(file.lastModified || 0)}`, {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      first = first || data.name;
+    } catch (error) { toast(error.message || `${file.name} could not be added.`, true); }
+  }
+  note('');
+  await refresh();
+  if (first) { state.sel = null; select(first); }
+}
+async function refresh() {
+  try { adopt(await (await fetch('api/state')).json()); }
+  catch (error) { toast('The framing tool is not running. Start it with: uv run vmreel frame', true); }
+}
+for (const id of ['add', 'add-2']) $(id).onclick = () => $('files').click();
+$('files').addEventListener('change', ev => { addFiles([...ev.target.files]); ev.target.value = ''; });
+
+const carriesFiles = ev => [...(ev.dataTransfer ? ev.dataTransfer.types : [])].includes('Files');
+const target = ev => dragging && ev.target.closest && ev.target.closest('.slot, #tray');
+const unmark = () => { for (const el of document.querySelectorAll('.over')) el.classList.remove('over'); };
+document.addEventListener('dragstart', ev => {
+  const t = ev.target.closest && ev.target.closest('.tile');
+  if (!t) return;
+  dragging = t.dataset.scene;
+  ev.dataTransfer.setData(TYPE, dragging);
+  ev.dataTransfer.effectAllowed = 'move';
+});
+document.addEventListener('dragend', () => { dragging = null; unmark(); });
+document.addEventListener('dragover', ev => {
+  if (carriesFiles(ev)) { ev.preventDefault(); $('drop').classList.add('on'); return; }
+  const t = target(ev);
+  unmark();
+  if (!t) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'move';
+  t.classList.add('over');
+});
+document.addEventListener('dragleave', ev => { if (!ev.relatedTarget) $('drop').classList.remove('on'); });
+document.addEventListener('drop', ev => {
+  $('drop').classList.remove('on');
+  if (carriesFiles(ev)) { ev.preventDefault(); addFiles([...ev.dataTransfer.files]); return; }
+  const t = target(ev), name = dragging;
+  unmark();
+  dragging = null;
+  if (!t || !name) return;
+  ev.preventDefault();
+  if (t.id === 'tray') { if (placeOf(name)) act('api/place', {scene: name, reel: null, slot: null}); }
+  else act('api/place', {scene: name, reel: t.dataset.reel, slot: +t.dataset.slot});
+});
+
+new ResizeObserver(() => { layout(); if (!drag) refit(true); }).observe(stage);
+window.addEventListener('pagehide', () => {
+  const s = scene(pending);
+  if (!s) return;
+  const v = viewOf(s);
+  fetch('api/scene', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: s.name, crop: {center: [v.cx, v.cy], height: v.h, rotate: v.rot}})});
+});
+window.addEventListener('focus', () => { if (!pending && !drag) refresh(); });
+layout();
+refresh();
+})();
+</script>
+</body>
+</html>

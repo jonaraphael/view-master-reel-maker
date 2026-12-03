@@ -62,6 +62,32 @@ def test_synthetic_scene_passes_its_own_checks(tmp_path, width, height):
     assert all(scene.is_fresh(stage) for stage in STAGES)
 
 
+@pytest.mark.parametrize(
+    "crop,focus",
+    [
+        ({"center": [700, 550], "height": 960, "rotate": 90}, [700, 1020]),  # a quarter turn: no resampling
+        ({"center": [700, 560], "height": 800, "rotate": 12}, [700, 900]),  # a tilt, as the framing tool writes it
+    ],
+)
+def test_rotated_crop_passes_its_own_checks(tmp_path, crop, focus):
+    write_scene(tmp_path, 1400, 1100, crop=crop, focus={"mode": "point", "point": focus})
+    run_scene(tmp_path, isolate=False)
+    scene = Scene(tmp_path)
+    checks = json.loads((scene.qa / "checks.json").read_text())
+    assert checks["failures"] == []
+    assert abs(checks["focus"][0]["measured"]) < 0.3
+    assert checks["vertical_drift_max"] < 0.15
+    assert checks["details"]["near"]["measured"] > 0 > checks["details"]["far"]["measured"]
+    # The disc at the middle of the photograph is at the middle of both pictures, in front of the window.
+    geo = scene.geometry
+    x0, y0, x1, y1 = geo.crop
+    assert np.allclose(geo.to_working(np.array(crop["center"]) - 0.5) + 0.5, [(x0 + x1) / 2, (y0 + y1) / 2])
+    disparity = np.load(scene.work / "disparity.npy")
+    cx, cy = (int(v) for v in geo.to_working(crop["center"]))
+    fx, fy = (int(v) for v in geo.to_working(focus))
+    assert disparity[cy, cx] > 4 and abs(disparity[fy, fx]) < 0.5
+
+
 def test_changing_the_budget_reruns_only_later_stages(tmp_path):
     write_scene(tmp_path, 1400, 1100)
     run_scene(tmp_path, isolate=False)

@@ -2,8 +2,9 @@
 
 Turns one photograph into a matched stereo pair (`NN-L.png`, `NN-R.png`,
 1255 x 1130 px, sRGB) for a physical View-Master reel. The code does the
-rendering and the measuring. The agent supplies a few decisions per picture in
-`scene.yaml` and reviews the QA pictures.
+rendering and the measuring. A person frames each photograph and fills the
+reels in the framing tool. The agent supplies the remaining decisions per
+picture in `scene.yaml` and reviews the QA pictures.
 
 Do not write per-picture scripts and do not edit files in `work/`. If a
 picture needs something the pipeline cannot express, add the capability to
@@ -12,7 +13,9 @@ picture needs something the pipeline cannot express, add the capability to
 ## Conventions
 
 - Coordinates in `scene.yaml` are source-photo pixels, x right, y down. Read
-  them off `qa/grid.jpg`.
+  them off `qa/grid.jpg`. They stay source-photo pixels when the crop is
+  rotated: the grid shows the photograph unturned, with the crop drawn as a
+  tilted box and a tick on its top edge.
 - Disparity `d = x_left - x_right`, in output pixels. Positive is in front of
   the reel window, negative behind. Each eye carries half: the left image moves
   a point right by `d/2`, the right image left by `d/2`.
@@ -36,7 +39,9 @@ picture needs something the pipeline cannot express, add the capability to
 ## Commands
 
 ```bash
-uv run vmreel init ~/Pictures/IMG_4704.heic --slot 1 --name bubble-bath   # new scene folder
+uv run vmreel frame                                                       # framing tool: drop photos, frame them, fill reels
+uv run vmreel frame ~/Pictures/IMG_47*.heic                               # the same, with these photos added first
+uv run vmreel init ~/Pictures/IMG_4704.heic --slot 1 --name bubble-bath   # new scene folder, without the tool
 uv run vmreel run scenes/01-bubble-bath                                   # run stale stages
 uv run vmreel run scenes/01-bubble-bath --from disparity                  # force from a stage on
 uv run vmreel run scenes/01-bubble-bath --set budget.near=20              # try a value without editing
@@ -56,12 +61,43 @@ the stages that depend on the edited keys. After changing code in `vmreel/`,
 pass `--from <stage>` (or bump the stage's number in `VERSIONS` in
 `vmreel/scene.py`), because cached outputs do not track code changes.
 
+## Framing tool
+
+`uv run vmreel frame` serves `framing/index.html` on 127.0.0.1 and opens it in
+the browser. A person drops photographs on the page, moves, scales and rotates
+each one under a viewfinder with the proportions of the reel picture, previews
+it as a laser print on transparency, and drags it into a slot of a reel. The
+page sends nothing outside this machine, and the server answers only requests
+that carry the token in the printed address.
+
+The folder is the only state. Stop the tool with **Done** or Ctrl-C and start
+it again later: it shows the same photographs, framings and reels.
+
+| The person does | The tool writes |
+|---|---|
+| drops `Garden Cat.jpg` | `scenes/garden-cat/source.jpg`, the untouched original, and `scenes/garden-cat/scene.yaml` |
+| moves, scales, rotates | `crop.center`, `crop.height`, `crop.rotate` in that `scene.yaml` |
+| types a caption | `title` in that `scene.yaml` |
+| adds a reel and names it | `reels/<name>.yaml` |
+| drags a photograph into a slot | the `scenes` list of the reel file, one `scene` and `slot` per entry, and `slot` in `scene.yaml` |
+| moves a photograph's folder to the Trash | `scenes/<name>/` goes to `~/.Trash`; refused while a reel lists the scene |
+
+The tool edits `scene.yaml` and reel files as text. Comments, `defaults`,
+`overrides` and every other key stay as they were. It keeps its preview
+pictures in `work/frame-preview.jpg`, `work/frame-thumb.jpg` and
+`work/frame.json`.
+
+A scene from the tool arrives with its crop decided. Leave `crop` as it is
+unless the user asks for a change, and start the procedure below at step 4.
+On **Done** the tool prints one `uv run vmreel reel reels/<name>.yaml` line per
+reel with a filled slot, and lists the scenes that are in no reel.
+
 ## Stages
 
 | Stage | What it does | Writes | Look at |
 |---|---|---|---|
-| `ingest` | Loads the photo upright in sRGB, fixes the crop, builds the working canvas (at most 2 working px per output px) | `work/image.npy`, `work/ingest.json` | `qa/grid.jpg`: red box is the crop, green box the visible window |
-| `depth` | Depth Pro 2 on the whole photo, plus a mirrored pass for a confidence map | `work/depth.npz` | |
+| `ingest` | Loads the photo upright in sRGB, fixes the crop, turns the photo by `crop.rotate`, builds the working canvas (at most 2 working px per output px) | `work/image.npy`, `work/ingest.json` | `qa/grid.jpg`: red box is the crop, green box the visible window |
+| `depth` | Depth Pro 2 on the whole photo, turned by the nearest quarter turn so the model sees it upright, plus a mirrored pass for a confidence map | `work/depth.npz` | |
 | `landmarks` | MediaPipe face landmarks; pupils become the focus | `work/landmarks.json` | |
 | `disparity` | Depth corrections, focus on the window, depth curve, budget, side-edge hold | `work/disparity.npy` | `qa/disparity.jpg`: white contour is the window plane, cross is the focus |
 | `matte` | Finds occlusion edges, solves a soft matte along them, gives each side its own disparity | `work/matte.npz` | `qa/matte.jpg`: magenta is the front layer, cyan the plate zone |
@@ -71,12 +107,16 @@ pass `--from <stage>` (or bump the stage's number in `VERSIONS` in
 
 ## Procedure for one picture
 
-1. **Create the scene.** `vmreel init <photo> --slot N --name short-name`. Use
-   the camera original (HEIC or full-size JPEG), not an export or a screenshot.
+1. **Create the scene.** A scene framed in the framing tool already exists as
+   `scenes/<name>/`. Otherwise `vmreel init <photo> --slot N --name short-name`.
+   Use the camera original (HEIC or full-size JPEG), not an export or a
+   screenshot.
 2. **Run it once with defaults**, then open `qa/grid.jpg` and `qa/disparity.jpg`.
-3. **Decide the crop.** Set `crop.center` and `crop.height`. Keep important
-   detail inside the green box in `qa/grid.jpg`. A prominent object should not
-   be cut by the left or right edge unless it belongs behind the window.
+3. **Decide the crop**, unless the framing tool set it. Set `crop.center` and
+   `crop.height`, and `crop.rotate` to level a tilted horizon or turn the
+   picture. Keep important detail inside the green box in `qa/grid.jpg`. A
+   prominent object should not be cut by the left or right edge unless it
+   belongs behind the window.
 4. **Decide the focus.** With a face in the picture the pupils are used
    automatically. Otherwise set `focus.mode: point` and `focus.point` to the
    main point of attention. Check that the white contour in `qa/disparity.jpg`
@@ -145,8 +185,9 @@ title: Bubble Bath
 slot: 1                      # output prefix: 01-L.png, 01-R.png
 
 crop:
-  center: [982, 805]         # source pixels
+  center: [982, 805]         # source pixels; the point of the photo at the middle of the picture
   height: 1378               # source pixels; width follows 1255:1130
+  rotate: 0                  # degrees the photo is turned clockwise under the frame, about `center`
 
 focus:
   mode: auto                 # auto (eyes of the largest face, else frame centre) | eyes | point
@@ -190,6 +231,12 @@ depth:
   file: null                 # nearness map made elsewhere (npy/npz/PNG, larger = nearer) instead of the model
 ```
 
+`crop.rotate` splits into whole quarter turns, which move pixels without
+resampling them, and a tilt within 45 degrees either way, which resamples the
+photo once. A tilted frame that reaches past the photograph is filled with the
+photo's mirror image there, and `ingest` reports it as a warning. `vmreel
+frame` writes all three `crop` keys.
+
 Correction operations:
 
 | `op` | Effect | Typical use |
@@ -228,7 +275,15 @@ scenes:                      # slot order; a reel holds 7 pairs
   - scenes/01-bubble-bath
   - scene: scenes/02-writing
     overrides: {budget: {near: 10}}
+  - scene: scenes/garden-cat  # as the framing tool writes an entry
+    slot: 5                    # the slot, whatever the entry's place in the list
 ```
+
+An entry without `slot` takes its place in the list as its slot. The framing
+tool writes `slot` on every entry and names scene folders without a slot
+prefix, so a photograph can change slot or reel without its folder changing
+name. The output files take the slot of the reel being built: `05-L.png`,
+`05-R.png`.
 
 `vmreel reel` runs every scene with the shared values, copies the pairs to
 `reels/<name>/`, and writes `contact.jpg`, `reel.json` and `print.html` there.

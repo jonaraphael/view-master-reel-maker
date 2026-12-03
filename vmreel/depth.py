@@ -6,6 +6,10 @@ photograph for context; its output is resampled onto the working canvas.
 
 The mirror-image pass serves two purposes: the average of the two predictions
 is less noisy, and their disagreement marks where depth is ambiguous.
+
+With ``crop.rotate`` set, the model sees the photograph after its quarter
+turns, so a picture framed on its side is read the right way up. The tilt that
+remains is applied to the depth map as it was to the picture.
 """
 
 from __future__ import annotations
@@ -16,6 +20,7 @@ import numpy as np
 from PIL import Image
 
 from .color import load_source, resize_linear
+from .ops import quarter_turn, split_rotation, tilt_about
 from .scene import REPO, Scene
 
 
@@ -79,11 +84,13 @@ def run(scene: Scene) -> dict:
     cfg = scene.cfg["depth"]
     geo = scene.load_json("ingest.json")
     rgb8, info = load_source(scene.source)
+    quarters, tilt = split_rotation(float(geo.get("rotate") or 0.0))
+    rgb8 = quarter_turn(rgb8, quarters)
     h, w = rgb8.shape[:2]
     f_px = None
     if cfg.get("file"):
         # Depth supplied as a file covering the whole upright photograph at any resolution.
-        inv = _from_file(scene.dir / cfg["file"])
+        inv = quarter_turn(_from_file(scene.dir / cfg["file"]), quarters)
         inv = inv - min(float(inv.min()), 0.0)
         conf, focal, metric = np.ones_like(inv), None, False
         shrink = inv.shape[1] / w
@@ -103,12 +110,22 @@ def run(scene: Scene) -> dict:
     # Resample onto the working canvas, mirroring where the canvas leaves the photograph.
     cx0, cy0, cx1, cy1 = geo["canvas_src"]
     wc, hc = geo["canvas_size"]
-    pads = [max(0.0, -cy0), max(0.0, cy1 - h), max(0.0, -cx0), max(0.0, cx1 - w)]
-    top, bottom, left, right = (int(np.ceil(p * shrink)) + 1 for p in pads)
+    if tilt:
+        # Level the map on its own grid first, about the crop centre, as ingest levelled the picture.
+        pivot = [v * shrink for v in geo["pivot_level"]]
+        left, top = (int(np.floor(v * shrink)) - 4 for v in (cx0, cy0))
+        patch = (left, top, int(np.ceil(cx1 * shrink)) + 4, int(np.ceil(cy1 * shrink)) + 4)
+        left, top = -left, -top
+    else:
+        pads = [max(0.0, -cy0), max(0.0, cy1 - h), max(0.0, -cx0), max(0.0, cx1 - w)]
+        top, bottom, left, right = (int(np.ceil(p * shrink)) + 1 for p in pads)
     box = (cx0 * shrink + left, cy0 * shrink + top, cx1 * shrink + left, cy1 * shrink + top)
     out = {}
     for name, arr in (("inv", inv), ("conf", conf)):
-        padded = np.pad(arr, ((top, bottom), (left, right)), mode="symmetric")
+        if tilt:
+            padded = tilt_about(arr, tilt, pivot, patch)
+        else:
+            padded = np.pad(arr, ((top, bottom), (left, right)), mode="symmetric")
         out[name] = resize_linear(padded, (wc, hc), box=box, resample=Image.Resampling.BICUBIC)
     out["inv"] = np.maximum(out["inv"], 0)
     out["conf"] = np.clip(out["conf"], 0, 1)

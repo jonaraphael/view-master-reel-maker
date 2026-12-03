@@ -72,7 +72,48 @@ Model weights download on first use into `checkpoints/` (Depth Pro 2 large
 1.3 GB plus a 94 MB field-of-view estimator, big-LaMa 200 MB, MediaPipe face
 landmarker 4 MB). Everything runs locally.
 
+## Frame the pictures
+
+```bash
+uv run vmreel frame
+```
+
+The framing tool opens in the browser, served from this machine only. Drop
+photographs on the page, then for each one:
+
+- **Frame it.** The viewfinder has the proportions of the reel picture. The
+  rounded outline is the 1175 x 1050 visible window and the dashed box the
+  whole 1255 x 1130 picture with its bleed. Drag the photograph to move it,
+  drag a handle to scale it, drag outside the photograph to rotate it. Shift
+  keeps a move on one axis and snaps a rotation to 15 degrees, Alt scales
+  about the centre of the frame, the wheel zooms about the pointer, the arrow
+  keys nudge, and Cmd/Ctrl+Z steps back. The panel takes typed values and has
+  quarter-turn buttons, a straighten slider and **Fill frame**.
+- **Hide what is cut off.** A click outside the window switches the part of
+  the photograph outside it between dimmed and hidden.
+- **See it printed.** **Shown as** switches the window between the photograph
+  and a model of a laser print on transparency at 230 or 170 lines per inch:
+  about 106 or 79 toner dots across the 11.75 mm window.
+- **Put it in a reel.** Drag the photograph into one of the seven slots of a
+  reel. Drag it to another slot, to another reel, or back to the photographs
+  to change that. **Add reel** names a new reel at any time.
+
+Every change is saved as it is made, and the folder is the only state:
+
+```
+scenes/garden-cat/source.jpg     the photograph as dropped, untouched
+scenes/garden-cat/scene.yaml     crop.center, crop.height, crop.rotate, title, slot
+reels/family-2026.yaml           the reel's title and which scene is in which slot
+```
+
+Stop with **Done** or Ctrl-C and run `uv run vmreel frame` again later: the
+same photographs, framings and reels come back, including reels made in
+earlier sessions. **Done** prints the `vmreel reel` command for each reel, and
+the stereo work starts from the folders above ([Print a reel](#print-a-reel)).
+
 ## One picture
+
+Without the framing tool, a scene starts from the command line:
 
 ```bash
 uv run vmreel init ~/Pictures/IMG_4704.heic --slot 1 --name bubble-bath
@@ -114,10 +155,12 @@ vmreel/
   render.py          forward scanline warp, compositing, export
   qa.py              measurements on the PNGs, review pictures
   reel.py            reel builds and depth calibration
+  frame.py           framing tool: local server, edits to scene.yaml and reel files
   guard.py           refuses photographs at commit and push
 tests/               synthetic scenes with known geometry
-scenes/NN-name/      source photo, scene.yaml, work/, qa/, out/
+scenes/<name>/       source photo, scene.yaml, work/, qa/, out/
 reels/               reel definitions; collected pairs and their print page
+framing/             the framing tool's page
 printing/            print page, toner-dot comparison, fit-test PDFs, printing guide
 checkpoints/         model weights (not tracked)
 ```

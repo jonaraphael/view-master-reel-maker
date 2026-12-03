@@ -56,7 +56,9 @@ def run(scene: Scene) -> dict:
         np.percentile(uv, budget["far_percentile"])
     )
 
-    natural = EYE_BASE_M * geo.data["source_size"][0] * geo.data["scale"] if meta.get("metric") else None
+    # Inverse depth is normalised by the width of the picture the model saw: the photograph after its quarter turns.
+    seen_width = geo.data.get("level_size", geo.data["source_size"])[0]
+    natural = EYE_BASE_M * seen_width * geo.data["scale"] if meta.get("metric") else None
     table_u, table_d, info = design_curve(
         uv,
         weight[visible],

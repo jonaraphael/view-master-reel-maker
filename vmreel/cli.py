@@ -1,4 +1,4 @@
-"""Command line: ``vmreel init``, ``run``, ``status``, ``reel``, ``calibrate``, ``guard``."""
+"""Command line: ``vmreel frame``, ``init``, ``run``, ``status``, ``reel``, ``calibrate``, ``guard``."""
 
 from __future__ import annotations
 
@@ -13,18 +13,19 @@ from pathlib import Path
 
 import yaml
 
-from .scene import DEPENDS, REPO, STAGES, Scene
+from .scene import DEPENDS, REPO, STAGES, Scene, yaml_scalar
 
 SCENE_TEMPLATE = """\
-# {title}
+# {header}
 # Coordinates are source-photo pixels; read them off qa/grid.jpg.
 # Disparities are output pixels, left minus right: + in front of the window, - behind.
 title: {title}
 slot: {slot}
 
-# crop:
+# crop:                 # `vmreel frame` writes this block when the picture is framed there
 #   center: [x, y]      # middle of the frame
 #   height: 1400        # source pixels; width follows the reel aspect
+#   rotate: 0           # degrees the photograph is turned clockwise under the frame
 
 # focus:
 #   mode: point         # auto uses the eyes of the largest face, else the sharpest central region
@@ -40,6 +41,13 @@ slot: {slot}
 #     op: flatten                          # flatten | offset | scale | plane | set
 #     feather: 20
 """
+
+
+def scene_text(title: str | None, slot: int, header: str | None = None) -> str:
+    """A new ``scene.yaml``. ``header`` is the comment on its first line: the title unless given."""
+    header = " ".join(str(header or title or "Untitled").split())
+    text = SCENE_TEMPLATE.format(header=header, title=yaml_scalar(title), slot=int(slot))
+    return "\n".join(line.rstrip() for line in text.splitlines()) + "\n"
 
 
 def _stage(scene_dir: str, stage: str, overrides: dict | None) -> dict:
@@ -112,8 +120,14 @@ def cmd_init(args) -> None:
         shutil.copy2(photo, target)
     config = folder / "scene.yaml"
     if not config.exists():
-        config.write_text(SCENE_TEMPLATE.format(title=args.title or name.replace("-", " ").title(), slot=args.slot))
+        config.write_text(scene_text(args.title or name.replace("-", " ").title(), args.slot))
     print(folder)
+
+
+def cmd_frame(args) -> None:
+    from . import frame
+
+    frame.serve([Path(photo) for photo in args.photo], port=args.port, open_browser=not args.no_open)
 
 
 def cmd_run(args) -> None:
@@ -177,6 +191,12 @@ def cmd_guard(args) -> None:
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="vmreel", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
+
+    p = sub.add_parser("frame", help="open the framing tool: crop photographs and sort them into reels")
+    p.add_argument("photo", nargs="*", help="photographs to add before the page opens; more can be dropped on it")
+    p.add_argument("--port", type=int, default=0, help="port on this machine; any free one by default")
+    p.add_argument("--no-open", action="store_true", help="print the address without opening a browser")
+    p.set_defaults(func=cmd_frame)
 
     p = sub.add_parser("init", help="create a scene folder from a photograph")
     p.add_argument("photo")
