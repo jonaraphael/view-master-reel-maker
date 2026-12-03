@@ -9,6 +9,36 @@ checkpoints/
 
 # Photographs and everything derived from them stay out of version control.
 # scene.yaml files are tracked: they hold the decisions made for each picture.
+scenes/*
+!scenes/*/
 scenes/*/*
 !scenes/*/scene.yaml
-reels/*/
+reels/*
+!reels/*.yaml
+
+# Pictures, video, arrays and PDFs are ignored wherever they sit.
+# vmreel/guard.py refuses them by content if one is added anyway.
+*.heic
+*.heif
+*.avif
+*.jpg
+*.jpeg
+*.png
+*.gif
+*.webp
+*.tif
+*.tiff
+*.bmp
+*.psd
+*.dng
+*.raw
+*.cr2
+*.cr3
+*.nef
+*.arw
+*.mov
+*.mp4
+*.m4v
+*.npy
+*.npz
+*.pdf

@@ -19,7 +19,11 @@ Apple silicon Mac, [uv](https://docs.astral.sh/uv/), and an arm64 Python 3.12.
 uv venv --python cpython-3.12-macos-aarch64-none
 uv sync
 uv run pytest
+uv run vmreel guard --install
 ```
+
+The last command installs git hooks that keep photographs out of commits and
+pushes (see below).
 
 Model weights download on first use into `checkpoints/` (Depth Pro 2 large
 1.3 GB plus a 94 MB field-of-view estimator, big-LaMa 200 MB, MediaPipe face
@@ -58,6 +62,7 @@ vmreel/
   render.py          forward scanline warp, compositing, export
   qa.py              measurements on the PNGs, review pictures
   reel.py            reel builds and depth calibration
+  guard.py           refuses photographs at commit and push
 tests/               synthetic scenes with known geometry
 scenes/NN-name/      source photo, scene.yaml, work/, qa/, out/
 reels/               reel definitions and collected pairs
@@ -65,7 +70,11 @@ checkpoints/         model weights (not tracked)
 ```
 
 Photographs, intermediates, and outputs are excluded from git by
-`.gitignore`; `scene.yaml` files are tracked.
+`.gitignore`; `scene.yaml` files are tracked. The hooks from
+`vmreel guard --install` check content as well: a commit or push that carries
+a binary file, or a picture embedded as base64 in a text file, is refused
+unless its SHA-256 is listed in `.guard-allowlist`. That list holds the three
+vector print proofs and the NASA portrait in `printing/print-resolution.html`.
 
 ## Models and licences
 

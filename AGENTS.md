@@ -19,6 +19,13 @@ picture needs something the pipeline cannot express, add the capability to
 - The cameras are level and parallel. Pixels move along their own row only.
 - Family photographs stay on this machine. Every model runs locally. Do not
   send a source photo or anything derived from it to an outside service.
+- Git carries text only. `vmreel/guard.py` refuses every binary file, and every
+  run of 512 or more base64 characters inside a text file, unless its SHA-256
+  is in `.guard-allowlist`. It runs before each commit and each push once
+  `uv run vmreel guard --install` has been run in the clone. Do not add an
+  allowlist entry, `git add -f` an ignored path, or pass `--no-verify` unless
+  the user approves that file by name. Photos, arrays, and PDFs that show
+  photos live in `scenes/<name>/` and `reels/<name>/`, which git ignores.
 
 ## Commands
 
@@ -31,7 +38,12 @@ uv run vmreel status scenes/*                                             # stal
 uv run vmreel reel reels/family.yaml                                      # all scenes of a reel
 uv run vmreel calibrate scenes/01-bubble-bath --budgets 20 28 36          # one scene, three depths
 uv run pytest                                                             # after any change to vmreel/
+uv run vmreel guard --install                                             # once per clone: commit and push hooks that keep photos out of git
+uv run vmreel guard                                                       # check every tracked file for photo content
 ```
+
+The hooks run a copy of `vmreel/guard.py` kept in the hooks directory. Run
+`vmreel guard --install` again after changing that file.
 
 `run` exits 0 on PASS or WARN and 2 on FAIL. Editing `scene.yaml` reruns only
 the stages that depend on the edited keys. After changing code in `vmreel/`,
