@@ -41,12 +41,14 @@ picture needs something the pipeline cannot express, add the capability to
 ```bash
 uv run vmreel frame                                                       # framing tool: drop photos, frame them, fill reels
 uv run vmreel frame ~/Pictures/IMG_47*.heic                               # the same, with these photos added first
+uv run vmreel frame --root ~/Downloads/viewmaster-frames                  # the same, on a folder of scenes/ and reels/ elsewhere
 uv run vmreel init ~/Pictures/IMG_4704.heic --slot 1 --name bubble-bath   # new scene folder, without the tool
 uv run vmreel run scenes/01-bubble-bath                                   # run stale stages
 uv run vmreel run scenes/01-bubble-bath --from disparity                  # force from a stage on
 uv run vmreel run scenes/01-bubble-bath --set budget.near=20              # try a value without editing
 uv run vmreel status scenes/*                                             # stale stages, last verdict
 uv run vmreel reel reels/family.yaml                                      # all scenes of a reel
+uv run vmreel reel ~/Downloads/viewmaster-frames/reels/family.yaml        # a reel elsewhere; its scenes are found beside it
 uv run vmreel calibrate scenes/01-bubble-bath --budgets 20 28 36          # one scene, three depths
 uv run pytest                                                             # after any change to vmreel/
 uv run vmreel guard --install                                             # once per clone: commit and push hooks that keep photos out of git
@@ -91,6 +93,38 @@ A scene from the tool arrives with its crop decided. Leave `crop` as it is
 unless the user asks for a change, and start the procedure below at step 4.
 On **Done** the tool prints one `uv run vmreel reel reels/<name>.yaml` line per
 reel with a filled slot, and lists the scenes that are in no reel.
+
+### The page without the tool
+
+`framing/index.html` is also published at
+<https://jonaraphael.com/viewmaster/framing/>. Opened from there, or from any
+static host, it keeps the folder itself and makes no network request: its
+content policy is `default-src 'none'`. `vmreel frame` serves the same file
+with the `frame-host` script block set to `true`, which tells the page to talk
+to the tool.
+
+| Where the page keeps the work | Browsers | How it reaches this machine |
+|---|---|---|
+| the browser's storage for the site | all | **Download folder** saves `viewmaster-frames.zip`: `scenes/` and `reels/` under one top folder |
+| a folder the person opens | Chrome, Edge | written in place as each change is made |
+
+Either way the files are the ones in the table above, minus the `work/`
+previews. A scene from the page arrives with its crop decided, like one from
+the tool. Build a reel where the folder lies with
+`uv run vmreel reel <folder>/reels/<name>.yaml`: a relative `scene` path is
+looked up beside the reel file first, then in this checkout. Outputs land in
+`<folder>/reels/<name>/` and in each scene folder.
+
+- The page's script block `folder-code` does in the browser what
+  `vmreel/frame.py` does for the tool. `tests/test_frame_page.py` runs that
+  block under node and holds the two to the same files; change them together.
+- The page reads the plain YAML this repository writes. A file with anchors,
+  tags, block scalars or values spread over several lines is listed as
+  unreadable and left as it is; `vmreel frame --root <folder>` reads it.
+- A browser frames only the formats it displays: JPEG, PNG and WebP in all of
+  them, HEIC in Safari. The tool reads HEIC, TIFF and DNG in any browser.
+- The homepage repository publishes the page (`tools/sync-viewmaster.py`
+  there). The copy on the site follows `main`.
 
 ## Stages
 

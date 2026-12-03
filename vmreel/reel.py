@@ -42,8 +42,7 @@ def build(reel_path: Path, force: bool = False) -> None:
         print(f"note: a reel holds {PAIRS_PER_REEL} pairs; this file lists {len(entries)}")
     rows, thumbs = [], []
     for slot, entry in enumerate(entries, start=1):
-        scene_dir = Path(entry["scene"])
-        scene_dir = scene_dir if scene_dir.is_absolute() else REPO / scene_dir
+        scene_dir = scene_path(reel_path, entry["scene"])
         overrides = merge(cfg.get("defaults") or {}, entry.get("overrides") or {})
         overrides["slot"] = entry.get("slot", slot)
         print(f"== slot {overrides['slot']}: {scene_dir.name}")
@@ -62,6 +61,20 @@ def build(reel_path: Path, force: bool = False) -> None:
     for row in rows:
         print(f"  {row['slot']:02d} {row['scene']:<28} {row['verdict']:<5} far {row['far']:+6.1f}  near {row['near']:+6.1f}  {'; '.join(row['problems'])}")
     print(f"print: open {page}")
+
+
+def scene_path(reel_path: Path, listed: str) -> Path:
+    """The folder a reel file means by a scene.
+
+    A relative path is looked up from the folder that holds ``reels/``, so a
+    folder of ``scenes/`` and ``reels/`` works wherever it sits, then from this
+    checkout.
+    """
+    scene_dir = Path(listed)
+    if scene_dir.is_absolute():
+        return scene_dir
+    beside = reel_path.resolve().parent.parent / scene_dir
+    return beside if beside.is_dir() else REPO / scene_dir
 
 
 def write_print_page(out_dir: Path, name: str, title: str | None, rows: list[dict]) -> Path:

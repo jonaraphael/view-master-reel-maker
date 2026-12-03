@@ -127,7 +127,10 @@ def cmd_init(args) -> None:
 def cmd_frame(args) -> None:
     from . import frame
 
-    frame.serve([Path(photo) for photo in args.photo], port=args.port, open_browser=not args.no_open)
+    root = Path(args.root).expanduser() if args.root else frame.REPO
+    if not root.is_dir():
+        raise SystemExit(f"No folder at {root}")
+    frame.serve([Path(photo) for photo in args.photo], root=root, port=args.port, open_browser=not args.no_open)
 
 
 def cmd_run(args) -> None:
@@ -194,6 +197,7 @@ def main(argv: list[str] | None = None) -> None:
 
     p = sub.add_parser("frame", help="open the framing tool: crop photographs and sort them into reels")
     p.add_argument("photo", nargs="*", help="photographs to add before the page opens; more can be dropped on it")
+    p.add_argument("--root", help="folder holding scenes/ and reels/, such as one made by the page on the website; this checkout by default")
     p.add_argument("--port", type=int, default=0, help="port on this machine; any free one by default")
     p.add_argument("--no-open", action="store_true", help="print the address without opening a browser")
     p.set_defaults(func=cmd_frame)

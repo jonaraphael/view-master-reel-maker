@@ -78,7 +78,10 @@ landmarker 4 MB). Everything runs locally.
 uv run vmreel frame
 ```
 
-The framing tool opens in the browser, served from this machine only. Drop
+The framing tool opens in the browser, served from this machine only. The same
+page is at
+[jonaraphael.com/viewmaster/framing](https://jonaraphael.com/viewmaster/framing/)
+and runs there with nothing installed ([below](#on-the-website)). Drop
 photographs on the page, then for each one:
 
 - **Frame it.** The viewfinder has the proportions of the reel picture. The
@@ -110,6 +113,33 @@ Stop with **Done** or Ctrl-C and run `uv run vmreel frame` again later: the
 same photographs, framings and reels come back, including reels made in
 earlier sessions. **Done** prints the `vmreel reel` command for each reel, and
 the stereo work starts from the folders above ([Print a reel](#print-a-reel)).
+
+### On the website
+
+[jonaraphael.com/viewmaster/framing](https://jonaraphael.com/viewmaster/framing/)
+is that page with no tool behind it. The browser reads, frames and stores the
+photographs, and the page's content policy allows no network request, so
+nothing is uploaded. It keeps the same `scenes/` and `reels/` in one of two
+places:
+
+- **In the browser**, in any browser. Photographs, framings and reels come back
+  on the next visit. **Download folder** saves them as
+  `viewmaster-frames.zip`.
+- **In a folder on disk**, in Chrome and Edge. **Open a folder** reads and
+  writes `scenes/` and `reels/` in a folder you choose, saving each change as
+  it is made. A checkout of this repository is such a folder, and so is an
+  unzipped `viewmaster-frames`.
+
+A browser frames the formats it can display: JPEG, PNG and WebP in all of
+them, HEIC in Safari. `uv run vmreel frame` reads HEIC, TIFF and DNG whatever
+the browser.
+
+The stereo work runs on this machine, on the folder where it lies:
+
+```bash
+uv run vmreel frame --root ~/Downloads/viewmaster-frames              # carry on framing with the local tool
+uv run vmreel reel ~/Downloads/viewmaster-frames/reels/<name>.yaml    # build a reel; its scenes are found beside it
+```
 
 ## One picture
 
@@ -160,7 +190,7 @@ vmreel/
 tests/               synthetic scenes with known geometry
 scenes/<name>/       source photo, scene.yaml, work/, qa/, out/
 reels/               reel definitions; collected pairs and their print page
-framing/             the framing tool's page
+framing/             the framing tool's page; also published, where it keeps the folder itself
 printing/            print page, toner-dot comparison, fit-test PDFs, printing guide
 checkpoints/         model weights (not tracked)
 ```

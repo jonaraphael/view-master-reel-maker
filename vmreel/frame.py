@@ -11,6 +11,11 @@ is a view of two folders and keeps nothing to itself:
 
 Every change is on disk as soon as it is made, so the tool can be closed and
 opened again at any point, and the pipeline starts from the same files.
+
+The same page also runs with no tool behind it, from a website or from disk.
+It then keeps the folder itself: the script block ``folder-code`` in the page
+does in the browser what this module does here, and
+``tests/test_frame_page.py`` holds the two to the same results.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ import secrets
 import shutil
 import tempfile
 import threading
+import unicodedata
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -38,6 +44,10 @@ from .color import load_source
 from .scene import DEFAULTS, IMAGE_SUFFIXES, REPO, find_source, yaml_scalar
 
 PAGE = REPO / "framing" / "index.html"
+# The page finds out from this element whether the tool is behind it, and the tool fills it in.
+HOST_SLOT = '<script id="frame-host" type="application/json">null</script>'
+# The page's own policy forbids every request, for the copy on a website. The tool sends PAGE_POLICY instead.
+POLICY_SLOT = re.compile(r'<meta http-equiv="Content-Security-Policy"[^>]*>\n')
 SLOTS = 7  # pairs on a reel
 PREVIEW_SIDE = 2400  # longest side of the picture the page works on
 THUMB_SIDE = 360
@@ -207,7 +217,9 @@ def set_scenes(text: str, entries: list[dict]) -> str:
 
 
 def slug(text: str) -> str:
-    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    """A folder or file name from a title: "Été 2026" gives "ete-2026"."""
+    plain = "".join(c for c in unicodedata.normalize("NFKD", text) if not unicodedata.category(c).startswith("M"))
+    return re.sub(r"[^a-z0-9]+", "-", plain.lower()).strip("-")
 
 
 # ---- the folder ---------------------------------------------------------------------------------
@@ -232,6 +244,7 @@ class Workspace:
                     problems.append(f"scenes/{name}: {error}")
             return {
                 "root": str(self.root),
+                "prefix": "" if self.root == REPO else f"{self.root}/",  # before reels/<name>.yaml in a command
                 "output": DEFAULTS["output"],
                 "slots": SLOTS,
                 "scenes": scenes,
@@ -480,6 +493,14 @@ PAGE_POLICY = (
 )
 
 
+def hosted_page() -> bytes:
+    """The page as the tool serves it: told that the tool is behind it, and without its no-requests policy."""
+    page = PAGE.read_text()
+    if HOST_SLOT not in page or not POLICY_SLOT.search(page):
+        raise SystemExit(f"{PAGE} has lost its frame-host slot or its policy line")
+    return POLICY_SLOT.sub("", page, count=1).replace(HOST_SLOT, HOST_SLOT.replace("null", "true")).encode()
+
+
 def make_server(workspace: Workspace, port: int = 0) -> ThreadingHTTPServer:
     """A server on 127.0.0.1. Every address starts with a random token, kept in ``server.token``."""
     token = secrets.token_urlsafe(16)
@@ -522,7 +543,7 @@ def make_server(workspace: Workspace, port: int = 0) -> ThreadingHTTPServer:
             parts, _ = route
             try:
                 if parts == [""]:
-                    self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8", {"Content-Security-Policy": PAGE_POLICY})
+                    self._send(200, hosted_page(), "text/html; charset=utf-8", {"Content-Security-Policy": PAGE_POLICY})
                 elif parts == ["api", "state"]:
                     self._json(workspace.state())
                 elif len(parts) == 3 and parts[0] == "photo" and parts[2] in ("preview.jpg", "thumb.jpg"):
@@ -621,6 +642,8 @@ def serve(photos: list[Path] | tuple = (), root: Path = REPO, port: int = 0, ope
         print(f"{'new scene' if new else 'already here'}: scenes/{name}  ({photo.name})")
     server = make_server(workspace, port)
     print(f"framing tool: {server.url}")
+    if workspace.root != REPO:
+        print(f"folder: {workspace.root}")
     print("Drop photographs on the page, frame them, and drag them into reel slots. Every change is saved as it is made.")
     print("Press Done on the page, or Ctrl-C here, to stop.", flush=True)
     if open_browser:
@@ -639,13 +662,14 @@ def summary(workspace: Workspace) -> str:
     state = workspace.state()
     lines = []
     placed = set()
+    prefix = state["prefix"]
     for reel in state["reels"]:
         filled = [(i + 1, slot["scene"] or slot["path"]) for i, slot in enumerate(reel["slots"]) if slot]
         placed.update(scene for _, scene in filled)
         lines.append(f"{reel['path']}  \"{reel['title']}\"  {len(filled)} of {SLOTS} slots filled")
         lines += [f"    {slot}  scenes/{scene}" if "/" not in scene else f"    {slot}  {scene}" for slot, scene in filled]
         if filled:
-            lines.append(f"    next: uv run vmreel reel {reel['path']}")
+            lines.append(f"    next: uv run vmreel reel {prefix}{reel['path']}")
     loose = [scene["path"] for scene in state["scenes"] if scene["name"] not in placed]
     if loose:
         lines.append(f"not in a reel: {' '.join(loose)}")

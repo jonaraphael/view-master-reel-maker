@@ -275,6 +275,7 @@ def test_the_page_drives_the_folder_through_the_server(served, desk, tmp_path):
     status, page, headers = call(url)
     assert status == 200 and b"Frame the pictures" in page
     assert "default-src 'none'" in headers["Content-Security-Policy"]  # the page can reach nothing but this server
+    assert b'<script id="frame-host" type="application/json">true</script>' in page  # told that the tool keeps the folder
 
     original = photo(tmp_path / "Lake.png").read_bytes()
     status, body, _ = call(url + "api/photos?name=Lake.png&modified=1700000000000", raw=original, headers={"Content-Type": "application/octet-stream"})
@@ -296,7 +297,22 @@ def test_the_page_drives_the_folder_through_the_server(served, desk, tmp_path):
 
     status, body, _ = call(url + "api/place", {"scene": "lake", "reel": "summer", "slot": 9})
     assert status == 400 and "slots 1 to 7" in json.loads(body)["error"]
-    assert "frame-preview" not in frame.summary(desk) and "uv run vmreel reel reels/summer.yaml" in frame.summary(desk)
+    assert "frame-preview" not in frame.summary(desk) and f"uv run vmreel reel {desk.root}/reels/summer.yaml" in frame.summary(desk)
+    assert json.loads(call(url + "api/state")[1])["prefix"] == f"{desk.root}/"  # a folder outside the checkout is named in full
+
+
+def test_the_tool_opens_a_folder_given_by_name(tmp_path, monkeypatch):
+    from vmreel import cli
+
+    opened = {}
+    monkeypatch.setattr(frame, "serve", lambda photos, **given: opened.update(given, photos=photos))
+    (tmp_path / "viewmaster-frames").mkdir()
+    cli.main(["frame", "--root", str(tmp_path / "viewmaster-frames"), "--no-open"])
+    assert opened["root"] == tmp_path / "viewmaster-frames" and opened["photos"] == [] and opened["open_browser"] is False
+    cli.main(["frame", "--no-open"])
+    assert opened["root"] == frame.REPO
+    with pytest.raises(SystemExit, match="No folder at"):
+        cli.main(["frame", "--root", str(tmp_path / "missing")])
 
 
 def test_the_server_answers_only_its_own_page(served, desk, tmp_path):
