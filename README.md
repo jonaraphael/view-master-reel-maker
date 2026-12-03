@@ -100,6 +100,12 @@ photographs on the page, then for each one:
 - **Put it in a reel.** Drag the photograph into one of the seven slots of a
   reel. Drag it to another slot, to another reel, or back to the photographs
   to change that. **Add reel** names a new reel at any time.
+- **See what is left.** A photograph not framed yet is drawn whole inside a
+  dashed outline. A framed one takes the shape of the reel window and a tick,
+  and the tray counts them. **Fill frame** frames a photograph that is right
+  as first shown.
+- **Clear the table.** Drag a photograph onto the trash can, from the tray or
+  from a slot. Its folder goes to the system Trash.
 
 Every change is saved as it is made, and the folder is the only state:
 
@@ -132,7 +138,10 @@ places:
 
 A browser frames the formats it can display: JPEG, PNG and WebP in all of
 them, HEIC in Safari. `uv run vmreel frame` reads HEIC, TIFF and DNG whatever
-the browser.
+the browser. The trash can there removes the page's copy: **Undo** brings it
+back for 12 seconds in the browser's storage, and a folder on disk is asked
+about first. **Start over** empties the browser's storage after a warning
+that offers the download.
 
 The stereo work runs on this machine, on the folder where it lies:
 

@@ -45,15 +45,17 @@ code{font:.92em var(--mono)}
 a.brand:hover{color:var(--ink)}
 .where{font-size:13px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28ch}
 h1{font:500 19px/1 var(--display);letter-spacing:.01em;white-space:nowrap}
-.saved{margin-left:auto;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.saved{flex:1 1 0;text-align:right;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .saved.busy{color:var(--warn)}
 
 /* Desk: loose photographs, the viewfinder, the settings of the picture in it */
 .desk{display:grid;grid-template-columns:188px minmax(0,1fr) 272px;min-height:0}
-.tray{border-right:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0}
+.tray{border-right:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;min-height:0}
 .tray.over{background:#ffffff0a}
-.tray-head{display:flex;align-items:baseline;justify-content:space-between;padding:12px 12px 8px}
-.tray-head span{font-size:12px;color:var(--faint)}
+.tray-head{display:grid;gap:7px;padding:12px 12px 8px}
+.tally{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);white-space:nowrap}
+.meter{flex:1;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ok);border-radius:2px;transition:width .2s}
 .loose{overflow:auto;padding:4px 12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;align-content:start}
 .loose p{grid-column:1/-1;color:var(--faint);font-size:13px;line-height:1.4}
 
@@ -65,6 +67,17 @@ h1{font:500 19px/1 var(--display);letter-spacing:.01em;white-space:nowrap}
 .tile.on:hover .chip{box-shadow:0 0 0 2px var(--hot)}
 .cap{font-size:11.5px;line-height:1.25;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tile.on .cap{color:var(--ink)}
+/* Not framed yet: the whole photograph, square-cornered, inside a dashed outline. Framed: the reel window, ticked. */
+.tile.raw .chip{border-radius:4px;background:#0a0806}
+.tile.raw .chip img{left:0;top:0;width:100%;height:100%;object-fit:contain}
+.tile.raw .chip::after{content:"";position:absolute;inset:0;border:1px dashed #f5efe38c;border-radius:inherit;pointer-events:none}
+.tile.raw .cap{color:var(--faint)}
+.loose .tile:not(.raw) .chip::after{content:"";position:absolute;right:5px;bottom:5px;width:15px;height:15px;border-radius:50%;box-shadow:0 0 0 1.5px #0d0b08;
+  background:var(--ok) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.4l2.6 2.6L12 5.4' fill='none' stroke='%230d0b08' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
+.trash{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 12px 12px;min-height:46px;padding:6px 8px;border:1px dashed var(--line-strong);border-radius:12px;color:var(--faint);font-size:12.5px;line-height:1.25;transition:color .15s,border-color .15s,background .15s}
+.trash svg{flex:none}
+.dragging .trash{color:var(--ink);border-color:var(--muted)}
+.trash.over{color:#fff;border-style:solid;border-color:var(--hot);background:#c2311d59}
 
 .stage{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 50% 50%,#241f18 0,transparent 78%),var(--well);touch-action:none;user-select:none;min-height:0}
 .stage:focus-visible{outline-offset:-2px}
@@ -105,32 +118,32 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
 .icon{width:32px;min-height:30px;padding:0;font-size:16px}
 
 /* Reels */
-.reels{border-top:1px solid var(--line);background:var(--card);max-height:40vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
-.reels-head{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.reels{border-top:1px solid var(--line);background:var(--card);max-height:32vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.reels-head{display:flex;align-items:center;gap:12px;padding:5px 16px;border-bottom:1px solid var(--line)}
 .reels-head p{color:var(--faint);font-size:12.5px;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .new-reel{display:flex;gap:6px;align-items:center}
-.new-reel input{width:190px;height:30px}
-.reel-list{overflow:auto;padding:4px 16px 10px}
-.reel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.reel:first-child{border-top:0}
-.reel-head{display:grid;gap:3px;min-width:0}
-.reel-title{height:28px;border-color:transparent;background:transparent;padding:0 6px;margin-left:-6px;font:500 15px var(--display)}
+.new-reel input{width:190px;height:28px}
+.reel-list{overflow:auto;padding:8px 16px 10px;display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:10px 28px;align-content:start}
+.reel{display:grid;gap:3px;min-width:0;max-width:520px}
+.reel-head{display:flex;align-items:baseline;gap:8px;min-width:0}
+.reel-title{flex:1;height:24px;border-color:transparent;background:transparent;padding:0 6px;margin-left:-6px;font:500 14px var(--display)}
 .reel-title:focus{background:#00000050;border-color:var(--line-strong)}
-.reel-head span{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.slots{display:grid;grid-template-columns:repeat(7,minmax(0,92px));gap:10px}
+.reel-head span{flex:none;max-width:60%;font-size:11.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
 .slot{position:relative;min-width:0}
-.slot .hole{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);border:1px dashed var(--line-strong);font:500 15px var(--display);color:var(--faint)}
+.slot .hole{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);border:1px dashed var(--line-strong);font:500 13px var(--display);color:var(--faint)}
 .slot.over .hole,.slot.over .chip{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
-.slot .n{position:absolute;left:5px;top:3px;z-index:1;font:600 10px var(--text);color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+.slot .n{position:absolute;left:4px;top:2px;z-index:1;font:600 9.5px var(--text);color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
 .slot .cap{display:none}
 .slot .ghost{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);background:#00000050;border:1px solid var(--line);font-size:10px;color:var(--faint);padding:4px;text-align:center;overflow:hidden;word-break:break-all}
-.none{color:var(--faint);font-size:13px;padding:10px 0}
+.none{grid-column:1/-1;color:var(--faint);font-size:13px;padding:6px 0}
 
 .drop{position:fixed;inset:10px;z-index:50;display:none;border:2px dashed var(--hot);border-radius:22px;background:rgba(21,18,14,.55);pointer-events:none;place-items:center}
 .drop.on{display:grid}
 .drop div{padding:12px 22px;border-radius:999px;background:var(--bench);border:1px solid var(--line);font:600 16px/1.3 var(--text)}
-.toast{white-space:pre-line;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:min(680px,calc(100% - 32px));padding:10px 18px;border-radius:12px;background:#2a231b;border:1px solid var(--line-strong);box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:14px}
+.toast{white-space:pre-line;position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:60;max-width:min(680px,calc(100% - 32px));padding:10px 18px;border-radius:12px;background:#2a231b;border:1px solid var(--line-strong);box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:14px}
 .toast.bad{border-color:var(--hot)}
+.toast .link{margin-left:12px;color:var(--ink);font-weight:600;font-size:14px}
 .over-all{position:fixed;inset:0;z-index:70;background:var(--bench);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
 .over-all h2{font:500 30px/1.1 var(--display)}
 .over-all p{color:var(--muted);max-width:56ch}
@@ -138,11 +151,12 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
 .over-all p.next{max-width:100%}
 .over-all a{color:var(--ink)}
 .over-all .row{justify-content:center;margin-top:6px}
+.btn.danger{border-color:var(--hot);color:var(--hot)}
+.btn.danger:hover{background:#c2311d33}
 
 @media (max-width:1000px){
   .desk{grid-template-columns:132px minmax(0,1fr) 232px}
   .loose{grid-template-columns:1fr}
-  .reel{grid-template-columns:140px minmax(0,1fr)}
   .brand{display:none}
 }
 @media (max-width:720px){  /* one column that scrolls: photographs, viewfinder, settings, reels */
@@ -158,9 +172,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
   .reels-head p{flex-basis:100%;white-space:normal}
   .new-reel{flex:1}
   .new-reel input{width:auto;flex:1}
-  .reel-list{overflow:visible}
-  .reel{grid-template-columns:minmax(0,1fr)}
-  .slots{gap:6px}
+  .reel-list{overflow:visible;grid-template-columns:minmax(0,1fr)}
   .saved{display:none}
 }
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -176,6 +188,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
   <button class="btn small" id="again" type="button" hidden></button>
   <button class="btn small" id="pick" type="button" hidden>Open a folder…</button>
   <button class="btn small" id="leave" type="button" hidden>Close folder</button>
+  <button class="btn small" id="clear" type="button" hidden>Start over…</button>
   <button class="btn small" id="add" type="button">Add photographs</button>
   <input type="file" id="files" multiple accept="image/*,.heic,.heif,.dng,.tif,.tiff" hidden>
   <button class="btn small primary" id="done" type="button">Done</button>
@@ -183,8 +196,15 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
 
 <main class="desk">
   <aside class="tray" id="tray" aria-label="Photographs not in a reel">
-    <div class="tray-head"><h2 class="label">Photographs</h2><span id="loose-count"></span></div>
+    <div class="tray-head">
+      <h2 class="label">Photographs</h2>
+      <div class="tally" id="tally" hidden><span id="loose-count"></span><span class="meter" aria-hidden="true"><i id="meter"></i></span></div>
+    </div>
     <div class="loose" id="loose"></div>
+    <div class="trash" id="trash" role="note" aria-label="Trash can. Drag a photograph here to remove it from the worktable.">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10 10.5v5.5M14 10.5v5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <span>Drag here to remove</span>
+    </div>
   </aside>
 
   <section class="stage" id="stage" tabindex="0" role="application" aria-label="Viewfinder. Drag to move the photograph, drag a handle to scale it, drag outside it to rotate. Arrow keys move it one pixel.">
@@ -228,6 +248,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
         <button class="btn small" id="fill" type="button" title="The largest frame that stays inside the photograph">Fill frame</button>
         <button class="btn small" id="undo" type="button" title="Undo (⌘Z)">Undo</button>
       </div>
+      <p class="note warn" id="raw-note" hidden>Not framed yet. Move, scale or turn it, or press <b>Fill frame</b> to keep it as shown.</p>
       <p class="note" id="res"></p>
       <p class="note warn" id="past" hidden>The frame reaches past the photograph. The gap is filled with its mirror image.</p>
     </section>
@@ -253,7 +274,7 @@ input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;borde
         <label class="field">Reel<select id="p-reel"></select></label>
         <label class="field">Slot<select id="p-slot"></select></label>
       </div>
-      <button class="link" id="remove" type="button" hidden>Move this photograph's folder to the Trash</button>
+      <button class="link" id="remove" type="button">Remove this photograph</button>
     </section>
   </aside>
 </main>
@@ -1016,6 +1037,13 @@ function keptIn(files) {
     remove: after(b => space.removeScene(b.name)),
     place: after(b => space.place(b.scene, b.reel, b.slot)),
     reel: after(b => b.name ? space.renameReel(b.name, b.title) : space.addReel(b.title)),
+    // A folder as it is now, copied into memory, so that a removal can be taken back. Browser storage only:
+    // a folder on disk may hold the reel maker's arrays, which are far too large to hold.
+    keep: files.onDisk ? null : dir => inTurn(() => Promise.all(files.entries().filter(e => e.path.startsWith(dir + '/')).map(async e => ({
+      path: e.path,
+      data: typeof e.data === 'string' ? e.data : new File([await e.data.arrayBuffer()], e.data.name || e.path.split('/').pop(), {type: e.data.type, lastModified: e.data.lastModified || Date.now()}),
+    })))),
+    putBack: files.onDisk ? null : entries => inTurn(async () => { for (const {path, data} of entries) await files.write(path, data); return space.state(); }),
   };
 }
 let store = HOSTED ? tool : null;
@@ -1126,7 +1154,7 @@ class DiskFiles {
 }
 
 async function act(op, body) {
-  try { await flush(); adopt(await store[op](body)); return true; }
+  try { await flush(); adopt(await store[op](body)); downloaded = false; return true; }
   catch (error) { toast(error.message, true); return false; }
 }
 function save(s) {
@@ -1145,6 +1173,7 @@ async function flush() {
     const data = await store.scene({name, crop: {center: [v.cx, v.cy], height: v.h, rotate: v.rot}});
     const fresh = data.scenes.find(x => x.name === name);
     if (fresh) s.crop = fresh.crop;
+    downloaded = false;
     if (!pending) note(`Saved to ${s.path}/scene.yaml`);
   } catch (error) { toast(error.message, true); note('Not saved', true); }
 }
@@ -1166,11 +1195,18 @@ function adopt(data) {
 }
 function note(text, busy) { $('saved').textContent = text; $('saved').classList.toggle('busy', !!busy); }
 let toastTimer;
-function toast(text, bad) {
+// A short message at the foot of the page; `action` is [label, run] for one button in it.
+function toast(text, bad, action) {
   const t = $('toast');
   t.textContent = text; t.classList.toggle('bad', !!bad); t.hidden = false;
+  if (action) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'link'; b.textContent = action[0];
+    b.onclick = () => { t.hidden = true; action[1](); };
+    t.append(b);
+  }
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 9000 : 3500);
+  toastTimer = setTimeout(() => { t.hidden = true; }, action ? 12000 : bad ? 9000 : 3500);
 }
 
 /* ---- Tiles: a photograph as framed, in the shape of the reel window ---- */
@@ -1179,17 +1215,34 @@ function chipStyle(s) {
   const v = viewOf(s), across = v.h * OUT.vw / OUT.h, ox = v.cx / s.width * 100, oy = v.cy / s.height * 100;
   return `width:${s.width / across * 100}%;transform-origin:${ox}% ${oy}%;transform:translate(${-ox}%,${-oy}%) rotate(${v.rot}deg)`;
 }
+// Framed: the file holds a crop, or one made here is on its way there.
+const framed = s => views.has(s.name) || !!(s.crop.center && s.crop.height);
 function tile(s) {
   const el = document.createElement('div');  // not a button: Firefox starts no drag from one
-  el.className = 'tile' + (s.name === state.sel ? ' on' : ''); el.draggable = true; el.dataset.scene = s.name;
+  const done = framed(s), label = s.title || s.name;
+  el.className = 'tile' + (s.name === state.sel ? ' on' : '') + (done ? '' : ' raw'); el.draggable = true; el.dataset.scene = s.name;
   el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-pressed', String(s.name === state.sel));
-  el.title = s.title || s.name;
-  el.setAttribute('aria-label', `${s.title || s.name}: show in the viewfinder`);
-  el.innerHTML = `<span class="chip"><img alt="" draggable="false" src="${esc(s.thumb)}" style="${chipStyle(s)}"></span><span class="cap">${esc(s.title || s.name)}</span>`;
+  el.title = done ? label : `${label} · not framed yet`;
+  el.setAttribute('aria-label', `${label}, ${done ? 'framed' : 'not framed yet'}: show in the viewfinder`);
+  el.innerHTML = `<span class="chip"><img alt="" draggable="false" src="${esc(s.thumb)}" style="${done ? chipStyle(s) : ''}"></span><span class="cap">${esc(label)}</span>`;
   return el;
 }
 function syncTile(s) {
-  for (const img of document.querySelectorAll(`.tile[data-scene="${CSS.escape(s.name)}"] img`)) img.style.cssText = chipStyle(s);
+  const done = framed(s);
+  let turned = false;
+  for (const el of document.querySelectorAll(`.tile[data-scene="${CSS.escape(s.name)}"]`)) {
+    if (el.classList.contains('raw') === done) { el.classList.toggle('raw', !done); el.title = (s.title || s.name) + (done ? '' : ' · not framed yet'); turned = true; }
+    el.querySelector('img').style.cssText = done ? chipStyle(s) : '';
+  }
+  $('raw-note').hidden = done;
+  if (turned) tally();
+}
+// How far along the loose photographs are.
+function tally() {
+  const free = loose(), done = free.filter(framed).length;
+  $('tally').hidden = !free.length;
+  $('loose-count').textContent = `${done} of ${free.length} framed`;
+  $('meter').style.width = free.length ? `${done / free.length * 100}%` : '0';
 }
 const loose = () => {
   const placed = new Set(state.reels.flatMap(r => r.slots.filter(Boolean).map(x => x.scene)));
@@ -1205,14 +1258,16 @@ function render() {
   list.replaceChildren(...free.map(tile));
   if (!free.length) list.innerHTML = `<p>${state.scenes.length ? 'Every photograph is in a reel.' : 'Photographs you add wait here until they go into a reel.'}</p>`;
   for (const problem of state.problems) list.insertAdjacentHTML('beforeend', `<p>Skipped: ${esc(problem)}</p>`);
-  $('loose-count').textContent = free.length ? `${free.length} loose` : '';
+  tally();
+  $('clear').disabled = !state.scenes.length && !state.reels.length;
 
   const reels = $('reel-list');
   reels.replaceChildren(...state.reels.map(reel => {
     const el = document.createElement('div');
     el.className = 'reel'; el.dataset.reel = reel.name;
     const filled = reel.slots.filter(Boolean).length;
-    el.innerHTML = `<div class="reel-head"><input class="reel-title" type="text" maxlength="60" value="${esc(reel.title)}" aria-label="Name of reel ${esc(reel.name)}"><span>${filled} of ${SLOTS} · ${esc(reel.path)}${reel.extra ? ` · ${reel.extra} more in the file` : ''}</span></div><ol class="slots"></ol>`;
+    const more = reel.extra ? ` · ${reel.extra} more in the file` : '';
+    el.innerHTML = `<div class="reel-head"><input class="reel-title" type="text" maxlength="60" value="${esc(reel.title)}" aria-label="Name of reel ${esc(reel.name)}"><span title="${esc(reel.path + more)}">${filled} of ${SLOTS} · ${esc(reel.path)}${more}</span></div><ol class="slots"></ol>`;
     const slots = el.querySelector('.slots');
     reel.slots.forEach((held, i) => {
       const li = document.createElement('li');
@@ -1248,7 +1303,6 @@ function panel() {
     const who = held && held.scene !== s.name ? ` · ${(scene(held.scene) || {}).title || held.scene || held.path}` : '';
     return `<option value="${i + 1}"${at.slot === i + 1 ? ' selected' : ''}>${i + 1}${esc(who)}</option>`;
   }).join('') : '<option>–</option>';
-  $('remove').hidden = !!at;
   for (const b of document.querySelectorAll('[data-mask]')) b.setAttribute('aria-pressed', String(b.dataset.mask === state.mask));
   for (const b of document.querySelectorAll('[data-show]')) b.setAttribute('aria-pressed', String(b.dataset.show === state.show));
   stage.classList.toggle('hide', state.mask === 'hide');
@@ -1580,7 +1634,11 @@ $('f-tilt').addEventListener('input', ev => {
 $('f-tilt').addEventListener('change', () => { tilting = false; });
 $('cw').onclick = () => change(v => ({...v, rot: v.rot + 90}));
 $('ccw').onclick = () => change(v => ({...v, rot: v.rot - 90}));
-$('fill').onclick = () => change(v => fill(current(), v.rot));
+$('fill').onclick = () => {
+  const s = current();
+  if (s && !framed(s)) { views.set(s.name, {...viewOf(s)}); draw(); save(s); }  // as shown is the framing: write it down
+  else change(v => fill(current(), v.rot));
+};
 $('undo').onclick = stepBack;
 
 $('title').addEventListener('change', async ev => {
@@ -1599,15 +1657,32 @@ $('p-slot').addEventListener('change', ev => {
   const s = current(), at = placeOf(s.name);
   if (at) act('place', {scene: s.name, reel: at.reel, slot: +ev.target.value});
 });
-$('remove').onclick = async () => {
-  const s = current();
+// Take a photograph off the worktable: out of its reel, then its folder goes.
+// The tool moves the folder to the Trash. A folder on disk loses it for good, so the page asks first.
+// In the browser's storage the page holds on to the folder for a moment, behind an Undo button.
+async function discard(name) {
+  const s = scene(name);
   if (!s) return;
-  const from = store.kind === 'folder' ? `the folder “${store.files.label}”` : 'this browser';
-  const ask = store.kind === 'tool'
-    ? `Move ${s.path} to the Trash? The folder holds this tool's copy of the photograph and its framing.`
-    : `Delete ${s.path} from ${from}? It holds this page's copy of the photograph and its framing. The file it was added from is not touched.`;
-  if (confirm(ask)) await act('remove', {name: s.name});
-};
+  await flush();
+  const kind = store.kind, at = placeOf(name), label = s.title || s.name;
+  if (kind === 'folder' && !confirm(`Delete ${s.path} from the folder “${store.files.label}”? It holds this page's copy of the photograph, its framing, and anything the reel maker has made from it. The file it was added from is not touched.`)) return;
+  let held = null;
+  if (store.keep) { try { held = await store.keep(s.path); } catch (error) { held = null; } }
+  if (at && !await act('place', {scene: name, reel: null, slot: null})) return;
+  if (!await act('remove', {name})) { if (at) await act('place', {scene: name, reel: at.reel, slot: at.slot}); return; }
+  if (kind === 'tool') toast(`${s.path} is in the Trash.`);
+  else if (kind === 'folder') toast(`Deleted ${s.path}.`);
+  else toast(`Removed “${label}”.`, false, held && ['Undo', () => putBack(name, held, at)]);
+}
+async function putBack(name, held, at) {
+  if (!store.putBack || scene(name)) return;
+  try { await flush(); adopt(await store.putBack(held)); downloaded = false; }
+  catch (error) { toast(error.message, true); return; }
+  const reel = at && state.reels.find(r => r.name === at.reel);
+  if (reel && !reel.slots[at.slot - 1]) await act('place', {scene: name, reel: at.reel, slot: at.slot});
+  if (scene(name)) select(name);
+}
+$('remove').onclick = () => { const s = current(); if (s) discard(s.name); };
 $('new-reel').addEventListener('submit', async ev => {
   ev.preventDefault();
   if (await act('reel', {title: $('reel-name').value})) $('reel-name').value = '';
@@ -1627,20 +1702,65 @@ document.addEventListener('keydown', ev => {
 /* ---- Done: what the folder holds, and the command that takes each reel on ---- */
 
 const ZIP = 'viewmaster-frames';
+// A page over the page. Each button is [label, run, look]; the page goes unless `run` gives false.
+// Escape presses the button that only goes back, when there is one.
 function farewell(html, buttons = []) {
   const page = document.createElement('div');
   page.className = 'over-all';
   page.innerHTML = html + (buttons.length ? '<div class="row"></div>' : '');
-  for (const [label, run] of buttons) {
+  for (const [label, run, look] of buttons) {
     const b = document.createElement('button');
-    b.type = 'button'; b.className = 'btn'; b.textContent = label;
+    b.type = 'button'; b.className = 'btn' + (look ? ' ' + look : ''); b.textContent = label;
     b.onclick = async () => { if (await run() !== false) page.remove(); };
     page.lastChild.append(b);
   }
+  page.addEventListener('keydown', ev => {
+    const back = [...page.querySelectorAll('.row button')].find(b => /^(?:Cancel|Back)/.test(b.textContent));
+    if (ev.key === 'Escape' && back) back.click();
+  });
   document.body.append(page);
   const first = page.querySelector('button');
   if (first) first.focus();
 }
+// The folder kept in this browser, saved as one zip. Gives false when there was nothing to save.
+let downloaded = false;  // the zip in the downloads holds the folder as it is now; any change here ends that
+async function download() {
+  const entries = store.files.entries().filter(e => /^(?:scenes|reels)\//.test(e.path)).map(e => ({path: `${ZIP}/${e.path}`, data: e.data}));
+  if (!entries.length) { toast('Nothing to download yet. Add a photograph first.'); return false; }
+  note('Packing the folder…', true);
+  let packed;
+  try { packed = await VMFolder.zip(entries); }
+  catch (error) { toast(error.message, true); note(''); return false; }
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(packed); link.download = `${ZIP}.zip`;
+  document.body.append(link); link.click(); link.remove();
+  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  note('');
+  downloaded = true;
+  return true;
+}
+// Empty the browser's copy of the folder: every photograph, framing and reel.
+async function wipe() {
+  $('toast').hidden = true;  // an Undo there would bring one photograph back into the empty table
+  const files = store.files;
+  await files.clear();
+  downloaded = false;
+  await use(files);
+}
+const some = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+$('clear').onclick = async () => {
+  if (store.kind !== 'browser') return;
+  await flush();
+  const n = state.scenes.length, untouched = 'The files the photographs were added from are not touched.';
+  farewell(`<h2>Start over with an empty worktable?</h2>
+    <p>This removes ${some(n, 'photograph')}, ${n === 1 ? 'its framing' : 'their framings'} and ${some(state.reels.length, 'reel')} from this browser. It cannot be undone.</p>
+    <p id="clear-note">${downloaded
+      ? `<b>${ZIP}.zip was downloaded</b> and nothing has changed since.`
+      : '<b>Download the folder first</b> to keep the framings and the reels. They exist only in this browser.'} ${untouched}</p>`,
+    [['Download folder', async () => { if (await download()) $('clear-note').innerHTML = `<b>${ZIP}.zip is in your downloads.</b> ${untouched}`; return false; }, 'primary'],
+      ['Cancel', () => true],
+      ['Clear everything', wipe, 'danger']]);
+};
 $('done').onclick = async () => {
   await flush();
   const filled = state.reels.filter(r => r.slots.some(Boolean));
@@ -1653,21 +1773,10 @@ $('done').onclick = async () => {
     const label = store.files.label;
     farewell(`<h2>Everything is saved in “${esc(label)}”</h2><p>The folder holds ${holds}. Open it here again to carry on.</p>${next(`path/to/${label}/`)}`, [['Back to the pictures', () => true]]);
   } else {
-    const files = store.files, entries = files.entries().filter(e => /^(?:scenes|reels)\//.test(e.path)).map(e => ({path: `${ZIP}/${e.path}`, data: e.data}));
-    if (!entries.length) { toast('Nothing to download yet. Add a photograph first.'); return; }
-    note('Packing the folder…', true);
-    let packed;
-    try { packed = await VMFolder.zip(entries); }
-    catch (error) { toast(error.message, true); note(''); return; }
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(packed); link.download = `${ZIP}.zip`;
-    document.body.append(link); link.click(); link.remove();
-    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
-    note('');
+    if (!await download()) return;
     const forget = async () => {
       if (!confirm('Remove every photograph, framing and reel from this browser? The downloaded folder is not touched.')) return false;
-      await files.clear();
-      await use(files);
+      await wipe();
       return true;
     };
     farewell(`<h2>${ZIP}.zip is in your downloads</h2><p>Unzip it. The folder holds ${holds}.</p>${next(`path/to/${ZIP}/`)}<p>The photographs also stay in this browser, so a framing can still be changed here and downloaded again.</p>`,
@@ -1682,7 +1791,7 @@ async function addFiles(files) {
   const failed = [];
   for (const file of files) {
     note(`Reading ${++n} of ${files.length}: ${file.name}`, true);
-    try { const added = await store.add(file); first = first || added.name; }
+    try { const added = await store.add(file); first = first || added.name; downloaded = false; }
     catch (error) { failed.push(error.message || `${file.name} could not be added.`); }
   }
   note('');
@@ -1700,7 +1809,7 @@ for (const id of ['add', 'add-2']) $(id).onclick = () => $('files').click();
 $('files').addEventListener('change', ev => { addFiles([...ev.target.files]); ev.target.value = ''; });
 
 const carriesFiles = ev => [...(ev.dataTransfer ? ev.dataTransfer.types : [])].includes('Files');
-const target = ev => dragging && ev.target.closest && ev.target.closest('.slot, #tray');
+const target = ev => dragging && ev.target.closest && ev.target.closest('#trash, .slot, #tray');
 const unmark = () => { for (const el of document.querySelectorAll('.over')) el.classList.remove('over'); };
 document.addEventListener('dragstart', ev => {
   const t = ev.target.closest && ev.target.closest('.tile');
@@ -1708,8 +1817,9 @@ document.addEventListener('dragstart', ev => {
   dragging = t.dataset.scene;
   ev.dataTransfer.setData(TYPE, dragging);
   ev.dataTransfer.effectAllowed = 'move';
+  document.body.classList.add('dragging');
 });
-document.addEventListener('dragend', () => { dragging = null; unmark(); });
+document.addEventListener('dragend', () => { dragging = null; unmark(); document.body.classList.remove('dragging'); });
 document.addEventListener('dragover', ev => {
   if (carriesFiles(ev)) { ev.preventDefault(); $('drop').classList.add('on'); return; }
   const t = target(ev);
@@ -1726,9 +1836,11 @@ document.addEventListener('drop', ev => {
   const t = target(ev), name = dragging;
   unmark();
   dragging = null;
+  document.body.classList.remove('dragging');
   if (!t || !name) return;
   ev.preventDefault();
-  if (t.id === 'tray') { if (placeOf(name)) act('place', {scene: name, reel: null, slot: null}); }
+  if (t.id === 'trash') discard(name);
+  else if (t.id === 'tray') { if (placeOf(name)) act('place', {scene: name, reel: null, slot: null}); }
   else act('place', {scene: name, reel: t.dataset.reel, slot: +t.dataset.slot});
 });
 
@@ -1740,9 +1852,11 @@ function dress() {
   for (const id of ['pick', 'pick-2']) $(id).hidden = !picks;
   for (const id of ['again', 'again-2']) { $(id).hidden = !again; if (again) $(id).textContent = `Reopen “${remembered.name}”`; }
   $('leave').hidden = kind !== 'folder';
+  $('clear').hidden = kind !== 'browser';
   $('done').textContent = kind === 'browser' ? 'Download folder' : 'Done';
   $('where').textContent = kind === 'folder' ? `Folder “${store.files.label}”` : kind === 'browser' ? (store.files.lasting ? 'Kept in this browser' : 'Kept until this tab closes') : '';
-  $('remove').textContent = kind === 'tool' ? 'Move this photograph\'s folder to the Trash' : 'Delete this photograph\'s folder';
+  $('remove').textContent = kind === 'tool' ? 'Move this photograph to the Trash' : kind === 'folder' ? 'Delete this photograph\'s folder' : 'Remove this photograph';
+  $('trash').lastElementChild.textContent = kind === 'tool' ? 'Drag here to move to the Trash' : 'Drag here to remove';
   $('empty-text').innerHTML = kind === 'tool'
     ? 'Camera originals work best: HEIC, JPEG, PNG or TIFF. Each one is copied into its own folder under <code>scenes/</code>, untouched, with its framing beside it. Nothing leaves this computer.'
     : kind === 'folder'
@@ -1771,19 +1885,19 @@ async function openFolder(handle) {
   }
   await flush();
   remembered = handle;
-  kept.put('notes', 'folder', handle).catch(() => {});
+  kept.put('notes', 'folder', handle).then(() => kept.put('notes', 'closed', false)).catch(() => {});
   await use(new DiskFiles(handle));
 }
 for (const id of ['pick', 'pick-2']) $(id).onclick = () => openFolder(null);
 for (const id of ['again', 'again-2']) $(id).onclick = () => openFolder(remembered);
-$('leave').onclick = async () => { await flush(); await use(await BrowserFiles.open()); };
+$('leave').onclick = async () => { await flush(); kept.put('notes', 'closed', true).catch(() => {}); await use(await BrowserFiles.open()); };
 
 async function start() {
   if (HOSTED) { dress(); await refresh(); return; }
   let granted = false;
   try {
     remembered = window.showDirectoryPicker ? await kept.get('notes', 'folder') || null : null;
-    granted = !!remembered && await remembered.queryPermission({mode: 'readwrite'}) === 'granted';
+    granted = !!remembered && !await kept.get('notes', 'closed') && await remembered.queryPermission({mode: 'readwrite'}) === 'granted';
   } catch (error) { remembered = null; }
   await use(granted ? new DiskFiles(remembered) : await BrowserFiles.open());
 }
