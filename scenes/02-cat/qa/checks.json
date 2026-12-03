@@ -1,0 +1,275 @@
+{
+ "verdict": "PASS",
+ "failures": [],
+ "warnings": [],
+ "details": {
+  "near": {
+   "xy": [
+    702.0,
+    373.0
+   ],
+   "design": 0.03,
+   "measured": 0.03,
+   "vertical": -0.0
+  },
+  "window": {
+   "xy": [
+    706.8,
+    383.9
+   ],
+   "design": -0.0,
+   "measured": 0.0,
+   "vertical": 0.001
+  },
+  "far": {
+   "xy": [
+    79.0,
+    87.0
+   ],
+   "design": -11.42,
+   "measured": -11.27,
+   "vertical": -0.009
+  }
+ },
+ "focus": [
+  {
+   "xy": [
+    706.8,
+    383.9
+   ],
+   "design": -0.0,
+   "measured": 0.0,
+   "vertical": 0.001
+  }
+ ],
+ "points": [
+  {
+   "xy": [
+    79.0,
+    87.0
+   ],
+   "design": -11.42,
+   "measured": -11.27,
+   "vertical": -0.009
+  },
+  {
+   "xy": [
+    243.0,
+    229.0
+   ],
+   "design": -11.17,
+   "measured": -10.9,
+   "vertical": 0.046
+  },
+  {
+   "xy": [
+    76.0,
+    474.0
+   ],
+   "design": -10.76,
+   "measured": -10.77,
+   "vertical": 0.004
+  },
+  {
+   "xy": [
+    408.0,
+    96.0
+   ],
+   "design": -10.14,
+   "measured": -9.93,
+   "vertical": 0.097
+  },
+  {
+   "xy": [
+    1124.0,
+    446.0
+   ],
+   "design": -9.52,
+   "measured": -9.19,
+   "vertical": -0.062
+  },
+  {
+   "xy": [
+    100.0,
+    588.0
+   ],
+   "design": -9.26,
+   "measured": -9.27,
+   "vertical": 0.002
+  },
+  {
+   "xy": [
+    237.0,
+    597.0
+   ],
+   "design": -8.62,
+   "measured": -8.6,
+   "vertical": -0.004
+  },
+  {
+   "xy": [
+    804.0,
+    102.0
+   ],
+   "design": -7.97,
+   "measured": -8.31,
+   "vertical": -0.076
+  },
+  {
+   "xy": [
+    989.0,
+    477.0
+   ],
+   "design": -7.39,
+   "measured": -7.37,
+   "vertical": 0.009
+  },
+  {
+   "xy": [
+    1051.0,
+    728.0
+   ],
+   "design": -7.19,
+   "measured": -7.23,
+   "vertical": -0.007
+  },
+  {
+   "xy": [
+    882.0,
+    758.0
+   ],
+   "design": -6.86,
+   "measured": -6.89,
+   "vertical": 0.005
+  },
+  {
+   "xy": [
+    793.0,
+    820.0
+   ],
+   "design": -6.09,
+   "measured": -6.09,
+   "vertical": -0.01
+  },
+  {
+   "xy": [
+    924.0,
+    869.0
+   ],
+   "design": -5.55,
+   "measured": -5.53,
+   "vertical": -0.006
+  },
+  {
+   "xy": [
+    153.0,
+    946.0
+   ],
+   "design": -5.01,
+   "measured": -5.01,
+   "vertical": 0.006
+  },
+  {
+   "xy": [
+    535.0,
+    896.0
+   ],
+   "design": -4.68,
+   "measured": -4.69,
+   "vertical": 0.01
+  },
+  {
+   "xy": [
+    856.0,
+    1049.0
+   ],
+   "design": -3.96,
+   "measured": -3.97,
+   "vertical": 0.003
+  },
+  {
+   "xy": [
+    809.0,
+    1065.0
+   ],
+   "design": -3.67,
+   "measured": -3.67,
+   "vertical": -0.026
+  },
+  {
+   "xy": [
+    654.0,
+    1020.0
+   ],
+   "design": -3.0,
+   "measured": -3.14,
+   "vertical": -0.024
+  },
+  {
+   "xy": [
+    616.0,
+    984.0
+   ],
+   "design": -2.88,
+   "measured": -2.89,
+   "vertical": -0.009
+  },
+  {
+   "xy": [
+    761.0,
+    600.0
+   ],
+   "design": -2.21,
+   "measured": -2.2,
+   "vertical": 0.045
+  },
+  {
+   "xy": [
+    746.0,
+    551.0
+   ],
+   "design": -1.84,
+   "measured": -1.78,
+   "vertical": -0.012
+  },
+  {
+   "xy": [
+    668.0,
+    528.0
+   ],
+   "design": -0.97,
+   "measured": -0.95,
+   "vertical": -0.014
+  },
+  {
+   "xy": [
+    575.0,
+    384.0
+   ],
+   "design": -0.64,
+   "measured": -0.63,
+   "vertical": -0.022
+  },
+  {
+   "xy": [
+    702.0,
+    373.0
+   ],
+   "design": 0.03,
+   "measured": 0.03,
+   "vertical": -0.0
+  }
+ ],
+ "parallax_visible_p0.1_p99.9": [
+  -11.93,
+  0.11
+ ],
+ "side_edge_max": -6.06,
+ "vertical_drift_max": 0.097,
+ "design_mismatch_max": 0.34,
+ "stretch_p99.9": 0.189,
+ "revealed_share": [
+  0.03871522758523428,
+  0.03882170433311004
+ ]
+}

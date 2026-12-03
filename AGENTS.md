@@ -26,6 +26,10 @@ picture needs something the pipeline cannot express, add the capability to
   allowlist entry, `git add -f` an ignored path, or pass `--no-verify` unless
   the user approves that file by name. Photos, arrays, and PDFs that show
   photos live in `scenes/<name>/` and `reels/<name>/`, which git ignores.
+- `scenes/02-cat` is the one scene tracked in full: a CC0 photograph from
+  Wikimedia Commons with its `scene.yaml`, rendered pair, and `qa/` pictures.
+  Read it as a finished example. After rerunning it, replace its entries in
+  `.guard-allowlist` with the new hashes that `uv run vmreel guard` prints.
 
 ## Commands
 

@@ -11,6 +11,49 @@ same layers. Pixels only move along their own row.
 
 `AGENTS.md` is the runbook for doing a picture, for a person or a coding agent.
 
+## Example
+
+[`scenes/02-cat`](scenes/02-cat) is a finished scene. Its source photograph,
+`scene.yaml`, the rendered pair in `out/`, and every review picture in `qa/`
+are tracked, so each step of the runbook can be compared with its result.
+
+| Photograph, crop in red, visible window in green | Designed disparity, window plane in white | Depth impression |
+|---|---|---|
+| ![Cat sitting on a garden wall, with the crop and window boxes drawn over a pixel grid](scenes/02-cat/qa/grid.jpg) | ![Disparity map: the cat's face at the window, the plants behind it](scenes/02-cat/qa/disparity.jpg) | ![The left and right views alternating](scenes/02-cat/qa/wiggle.gif) |
+
+The pair for parallel free viewing. `qa/pair_cross.jpg` is the cross-eyed
+version and `qa/anaglyph.jpg` the red-cyan one.
+
+![Left-eye and right-eye views side by side](scenes/02-cat/qa/pair_parallel.jpg)
+
+[`scene.yaml`](scenes/02-cat/scene.yaml) holds three decisions:
+
+- **Crop.** Ear tips, tail tip and front paws sit inside the visible window.
+- **Focus.** The pupil of the nearer eye, set by hand because the face finder
+  knows human faces only. The head is the nearest thing in the picture, so the
+  whole scene lies behind the window: chest -2 px, front paws -3, tail -5,
+  the plants -9, the park behind them -11 to -12. The near half of the
+  budget stays unused.
+- **`layers.jump: 1.5`.** With 12 px from front to back, the contours of the
+  legs, the tail and the leaves step less than the default 2.5 px, and an edge
+  under the threshold is stretched instead of cut. At 2.5 the vertical-drift
+  check failed at 0.26 px (limit 0.15) at a point in the foliage. At 1.5
+  those contours are cut as layers, drift is 0.10 px, and the verdict is PASS
+  with no warnings.
+
+Measured on the finished PNGs: the near and window details are both the pupil
+(+0.03 px and 0.00 px), and the far detail is an out-of-focus spot in the park
+seen through the foliage at the top-left corner (-11.27 px, design -11.42).
+A second reviewer found no halo, doubled contour or mismatch between the eyes
+in `qa/edges.jpg` and the pair; in the enlarged crop the white chest fur shows
+a fine row-by-row serration against the dark leaves.
+
+`uv run vmreel run scenes/02-cat --force` rebuilds it in about 5.5 minutes on
+an Apple silicon Mac, 4.8 of them in the fill stage.
+
+Photograph: ["Cat Queen of Horniman Circle in Mumbai"](https://commons.wikimedia.org/wiki/File:Cat_Queen_of_Horniman_Circle_in_Mumbai..JPG)
+by Rudolph.A.furtado, CC0 1.0, 3840 px rendition from Wikimedia Commons.
+
 ## Setup
 
 Apple silicon Mac, [uv](https://docs.astral.sh/uv/), and an arm64 Python 3.12.
@@ -74,7 +117,9 @@ Photographs, intermediates, and outputs are excluded from git by
 `vmreel guard --install` check content as well: a commit or push that carries
 a binary file, or a picture embedded as base64 in a text file, is refused
 unless its SHA-256 is listed in `.guard-allowlist`. That list holds the three
-vector print proofs and the NASA portrait in `printing/print-resolution.html`.
+vector print proofs, the NASA portrait in `printing/print-resolution.html`,
+and the files of the example scene `scenes/02-cat`, which `.gitignore`
+un-ignores by name.
 
 ## Models and licences
 

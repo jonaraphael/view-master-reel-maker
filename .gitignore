@@ -42,3 +42,13 @@ reels/*
 *.npy
 *.npz
 *.pdf
+
+# Exception: scenes/02-cat is a public-domain photograph (CC0). Its source,
+# rendered pair and review pictures are tracked so the repository shows one
+# finished scene. Its work/ folder stays out. Each file is also listed in
+# .guard-allowlist.
+!scenes/02-cat/source.jpg
+!scenes/02-cat/out/
+!scenes/02-cat/out/*.png
+!scenes/02-cat/qa/
+!scenes/02-cat/qa/*

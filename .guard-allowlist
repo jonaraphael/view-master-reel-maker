@@ -16,3 +16,20 @@ f132bd2b40d106ca97bf7c04bf0e951619e1991bf66c57bcb7422cc0b598b893  pictures.halft
 fcba21bd670ac6f08e3833249ea8d93e73314d43801b2b8d63192fc6c4d068c0  pictures.halftone170
 d5ee313f1ce563c1835e48eccf2afbcf478d338ef58f450efa6c2f1700ea8981  pictures.blocks230
 45e7e9dda2330d903c0cd1ba14b8c041fe035bf470e06960f323fb734e86dfed  pictures.blocks170
+
+# scenes/02-cat: the example scene, tracked at the repository owner's request (2026-12-02).
+# source.jpg is "Cat Queen of Horniman Circle in Mumbai" by Rudolph.A.furtado, CC0 1.0,
+# from Wikimedia Commons. Every other file is rendered from it by `vmreel run`.
+99a3016858c7b8836ce912a8d0036c8fb4e41841ed7f7700ef4814a32c41cde0  scenes/02-cat/source.jpg
+8c8f0e9e776310fa76e6e0d05cb06149fb38b5e442aef6a11c5f0a61ca7b6509  scenes/02-cat/out/02-L.png
+e5af82f520a8ac73678ed9f8e5ca4838e66817d41bb4a3aa61e536cf3c628f7e  scenes/02-cat/out/02-R.png
+ad54e958ccf33e9425f0d090d5cf1960859ba49483360e4cf4c51b146b3a3701  scenes/02-cat/qa/anaglyph.jpg
+0293999710fafa7e88a4506a040e87d9aba169d693ec746294500cd7c82365fa  scenes/02-cat/qa/details.jpg
+92e6c7bd5f9bf0acad72eb88547126bccf472a176a2831a1abae587f60318703  scenes/02-cat/qa/disparity.jpg
+df91b9d20ad497dbe25a14da822ca10d6da475f943ef2b27a6f7311b99e8b150  scenes/02-cat/qa/edges.jpg
+bcf0f34a08f122ffd8fbe80d7c81efabfc93430148f1a8d862490927da186223  scenes/02-cat/qa/grid.jpg
+ccda1f68a977b39127a2dabf877dde79d4d9d188b4bf924ff2a1110b978f871f  scenes/02-cat/qa/matte.jpg
+894991f111f71e431fab22eca8a19c6238421d0d455795a549c2a3b84beace23  scenes/02-cat/qa/pair_cross.jpg
+54fd568723f994a0effd3e20173c5c1bc00a01707dbe9580831221b96b6bbde1  scenes/02-cat/qa/pair_parallel.jpg
+dfa1c654f87083398125e66f989f5fcf7246fcb9477698812c18d15ef2992c85  scenes/02-cat/qa/plate.jpg
+ad77548566fc5f37a58817a1c682a59ea286677e0aaeb1aa927e5e5cfa9af8c2  scenes/02-cat/qa/wiggle.gif
