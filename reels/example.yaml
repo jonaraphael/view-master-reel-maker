@@ -1,0 +1,8 @@
+# A reel holds 7 pairs. Scenes are listed in slot order.
+# `defaults` apply to every scene and override its scene.yaml, so one depth
+# budget holds across the reel. `overrides` on an entry win over `defaults`.
+name: example
+defaults:
+  budget: {near: 16, far: -12}
+scenes:
+  - scenes/01-bubble-bath

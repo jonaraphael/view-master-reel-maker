@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Whole-reel print template</title>
+<style>
+:root{color-scheme:light;font-family:"Helvetica Neue",Arial,sans-serif;color:#1c3433;background:#f1f3ee}
+*{box-sizing:border-box}body{margin:0}main{max-width:1230px;margin:0 auto;padding:32px 24px}
+h1,h2,p{margin:0}h1{font:normal clamp(32px,5vw,53px)/1.08 Georgia,serif;letter-spacing:-.045em}h2{font-size:17px}
+header p{max-width:640px;margin:9px 0 23px;line-height:1.45}
+.layout{display:grid;grid-template-columns:minmax(330px,.83fr) minmax(390px,1.17fr);gap:22px;align-items:start}
+.editor,.preview{background:#fff;border:1px solid #bbc8bf;border-radius:12px;padding:20px}
+.tabs,.toolbar{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}
+button,.button{font:inherit;font-size:14px;border:1px solid #839a90;background:white;color:#163d34;cursor:pointer;border-radius:5px;padding:7px 11px}
+button.active,button.primary{background:#164c40;border-color:#164c40;color:white}
+button:focus-visible,input:focus-visible,label.button:focus-within{outline:3px solid #ecad4a;outline-offset:2px}
+button:disabled{cursor:wait;opacity:.6}input[type=file]{max-width:100%}p,details{font-size:14px;line-height:1.5}
+.hint{color:#4e635a;margin:8px 0}label.copy{display:block;margin:8px 0 14px;font-size:14px}
+#rows{margin:15px 0}.row{display:grid;grid-template-columns:40px 1fr 1fr;align-items:center;gap:7px;border-top:1px solid #e0e7e0;padding:5px 0}
+.row>span{font-size:13px;font-weight:bold}.eye{text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.eye.loaded{border-color:#49816a;background:#f0f7f2}details{border-top:1px solid #dce5db;padding:12px 0 0;margin-top:12px}
+summary{cursor:pointer;font-weight:bold}ol{padding-left:20px}li{margin:6px 0}a{color:#195c4b}#status{min-height:21px;color:#6d4427}
+#page{display:block;width:100%;height:auto}#paper-preview{padding:0;overflow:hidden}.preview .toolbar{margin:0 0 10px}
+[hidden]{display:none!important}.screenreader{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+@media(max-width:810px){main{padding:20px 12px}.layout{grid-template-columns:1fr}.preview{max-width:680px}}
+@page{size:letter portrait;margin:0}
+@media print{
+ html,body,main,.layout,.preview,#paper-preview{margin:0;padding:0;background:white;border:0;border-radius:0;display:block;max-width:none}
+ header,.editor,.preview .toolbar,.screen-only{display:none!important}
+ #page{display:block;width:215.9mm;height:279.4mm;print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+</head><body><main>
+<header><h1>Whole-reel print template</h1><p>Place seven stereo pairs on each continuous film disc. One US Letter sheet holds four reels. A second pattern supplies the matching paper faces.</p></header>
+<div class="layout">
+<section class="editor"><h2>Reel images</h2>
+<div class="tabs" id="tabs" aria-label="Choose reel position"></div>
+<label class="copy" id="copy-row" hidden><input type="checkbox" id="copy"> Print another copy of reel A in this position</label>
+<div id="inputs">
+<p class="hint">Choose a left and right image for each scene. Each pair uses the same centered crop. JPEG and PNG work best.</p>
+<button id="batch">Load named image pairs</button><input id="file-batch" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+<p class="hint">After running vmreel reel, select the 14 eye PNGs in the reel's output folder, from 01-L.png and 01-R.png through 07-L.png and 07-R.png. The individual buttons accept any filename.</p>
+<div id="rows"></div><input id="file-one" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+</div><p id="summary" class="hint"></p><p id="status" role="status" aria-live="polite"></p>
+<div class="toolbar">
+<button id="film" class="primary">Print film / save PDF</button><button id="mask">Print paper faces / save PDF</button>
+</div>
+<p class="hint">Use US Letter, 100% scale, and single-sided printing. Turn off browser headers and footers. Images stay on this device. Save the film PDF before closing.</p>
+<details open><summary>Cut and assemble</summary><ol>
+<li>Print the film sheet once on clear transparency and the face sheet twice on thin opaque paper. Compare the scale marks on all three sheets.</li>
+<li>Cut the 14 rounded windows in each paper face. Keep the pictures intact on the transparency. Cut each outside rim, including the two small top notches. You may remove the dashed inner circle from the film to make a ring.</li>
+<li>Stack paper, film, paper with the print on all three layers facing you. Align the top notches and hold the layers against a light. Glue the opaque areas sparingly, keeping the windows clear.</li>
+<li>Open all seven narrow advance slots through the assembled reel. Punch the 5 mm center hole. When dry, insert with the printed face toward your eyes and the twin notches up. Check that one reel advances freely before making the rest.</li>
+</ol></details>
+<details><summary>Dimensions and reference</summary><p>90 mm outside diameter, 5 mm center hole, 11.75 × 10.5 mm windows, and 65.25 mm between opposite image centers. The seven scenes are spaced 360°/7 apart. Each film image includes 0.4 mm of bleed on each edge.</p><p>The advance slots (2.3 × 4.7 mm, centered at a 40.8 mm radius), corner rounding, and small top notches are estimated from a photographed original. The optional 46 mm inner film cut lies beneath the paper. Overlay the paper pattern on an original reel if you have one.</p>
+<p><a href="https://commons.wikimedia.org/wiki/File:View-Master-DinNorm.jpg">Dimensioned reel drawing</a> · <a href="https://commons.wikimedia.org/wiki/File:Toronto_view-master.jpg">Original reel photograph</a></p></details>
+</section>
+<section class="preview"><div class="toolbar" aria-label="Preview layer"><button id="view-film">Film preview</button><button id="view-mask">Paper preview</button></div>
+<div id="paper-preview"><svg xmlns="http://www.w3.org/2000/svg" id="page" viewBox="0 0 215.9 279.4" role="img" aria-label="Four actual-size View-Master reels, US Letter"></svg></div>
+</section></div></main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const svg = $('page'), ns='http://www.w3.org/2000/svg';
+const labels=['A','B','C','D'], eyes=['L','R'];
+const layout=[[57,82],[158.9,82],[57,185],[158.9,185]];
+const geometry={radius:45, bore:2.5, innerFilm:23, windowW:11.75, windowH:10.5, pitch:32.625,
+  bleed:.4, slotW:2.3, slotH:4.7, slotRadius:40.8};
+const reels=labels.map((_,i)=>({copy:i>0,pairs:Array.from({length:7},()=>({L:null,R:null}))}));
+let active=0, layer='film', busy=false, target=null;
+function el(parent,name,attrs={}) {
+  const child=document.createElementNS(ns,name);
+  for(const [k,v] of Object.entries(attrs)) child.setAttribute(k,v);
+  parent.append(child); return child;
+}
+function txt(parent,x,y,content,size=3,attrs={}) {
+  const t=el(parent,'text',{x,y,'font-family':'Arial,Helvetica,sans-serif','font-size':size,fill:'#203730',...attrs});
+  t.textContent=content; return t;
+}
+function line(parent,x1,y1,x2,y2,width=.18) {
+  return el(parent,'line',{x1,y1,x2,y2,stroke:'#42544f','stroke-width':width});
+}
+function cut(parent,shape,attrs) {
+  return el(parent,shape,{fill:'none',stroke:'#333','stroke-width':.14,...attrs});
+}
+// The two shallow indexing marks at the top also key the three layers during assembly.
+function rimPath() {
+  const r=geometry.radius, edge=x=>-Math.sqrt(r*r-x*x);
+  return 'M -6.65 '+edge(-6.65)+' L -5.2 '+(edge(-5.2)+1)+' L -3.75 '+edge(-3.75)+
+    ' A 45 45 0 0 1 3.75 '+edge(3.75)+' L 5.2 '+(edge(5.2)+1)+' L 6.65 '+edge(6.65)+
+    ' A 45 45 0 1 1 -6.65 '+edge(-6.65)+' Z';
+}
+function proofPhoto(parent,n,eye) {
+  const palette=['#a5dbea','#f2d6a2','#b8d4c8','#f2bfad','#afc7e2','#c9dca3','#d6c5e5'];
+  el(parent,'rect',{width:120,height:108,fill:palette[n]});
+  el(parent,'path',{d:'M0 79 L25 51 46 65 72 40 103 63 120 47 V108 H0Z',fill:'#50757a'});
+  el(parent,'rect',{y:84,width:120,height:24,fill:'#244f63'});
+  const flag=el(parent,'g',{transform:'translate('+(eye==='L'?1.5:-1.5)+' 0)'});
+  el(flag,'path',{d:'M26 88 V29 H61 L49 40 61 50 H30 V88 Z',fill:'#b73d26'});
+  txt(parent,83,84,String(n+1),40,{'text-anchor':'middle','font-weight':'bold',fill:'white'});
+  txt(parent,100,28,eye,17,{'font-weight':'bold',fill:'#183534'});
+}
+function picture(parent,source,number,eye,allProof) {
+  const w=geometry.windowW+2*geometry.bleed,h=geometry.windowH+2*geometry.bleed;
+  if (source) {
+    el(parent,'image',{href:source.url,x:-w/2,y:-h/2,width:w,height:h,
+      preserveAspectRatio:'xMidYMid slice',overflow:'hidden'});
+    return;
+  }
+  const crop=el(parent,'svg',{x:-w/2,y:-h/2,width:w,height:h,viewBox:'0 0 120 108',preserveAspectRatio:'none',overflow:'hidden'});
+  if(allProof) proofPhoto(crop,number,eye);
+  else { el(crop,'rect',{width:120,height:108,fill:'#ebeee9'}); txt(crop,60,62,'Empty',18,{'text-anchor':'middle'}); }
+}
+function count(reel){return reel.pairs.reduce((a,p)=>a+Number(!!p.L)+Number(!!p.R),0)}
+function resolveReel(i){return reels[i].copy?reels[0]:reels[i]}
+function drawReel(parent,i) {
+  const [x,y]=layout[i],g=el(parent,'g',{transform:'translate('+x+' '+y+')','data-position':labels[i]});
+  const reel=resolveReel(i),proof=count(reel)===0,film=layer==='film';
+  cut(g,'path',{d:rimPath(),'data-cut':'rim'});
+  for(let n=0;n<7;n++){
+    // Front/eyepiece view. The mechanism turns the disc clockwise one seventh per click.
+    // Both photos share one rotation and therefore come upright together at the eyepieces.
+    const pair=el(g,'g',{transform:'rotate('+(-360*n/7)+')','data-scene':n+1});
+    for(const eye of eyes){
+      const f=el(pair,'g',{transform:'translate('+((eye==='L'?-1:1)*geometry.pitch)+' 0)','data-eye':eye});
+      if(film) picture(f,reel.pairs[n][eye],n,eye,proof);
+      else cut(f,'rect',{x:-geometry.windowW/2,y:-geometry.windowH/2,width:geometry.windowW,height:geometry.windowH,rx:1.4,'data-cut':'window'});
+    }
+    cut(pair,'rect',{x:-geometry.slotW/2,y:-geometry.slotRadius-geometry.slotH/2,
+      width:geometry.slotW,height:geometry.slotH,rx:.14,'data-cut':'advance'});
+  }
+  cut(g,'circle',{r:geometry.bore,'data-cut':'center'});
+  if(film)cut(g,'circle',{r:geometry.innerFilm,'stroke-dasharray':'.85 1.1',stroke:'#687870','stroke-width':.12});
+  txt(g,0,-24.5,'▲  EYES',1.8,{'text-anchor':'middle','font-weight':'bold'});
+  txt(g,0,-8,film?(proof?'Fit test':'Reel '+labels[i]):'Toward eyes',3.8,{'text-anchor':'middle','font-weight':'bold'});
+  txt(g,0,10,film?'Transparency':'Paper face',2.7,{'text-anchor':'middle'});
+  txt(g,0,49,'Reel '+labels[i]+(film&&reels[i].copy?'   ·   Copy of A':''),2.65,{'text-anchor':'middle'});
+}
+function drawSheet(){
+  const film=layer==='film'; svg.replaceChildren();
+  txt(svg,12,16,film?'Whole reels / transparency':'Whole reels / paper faces',6.5,{'font-weight':'bold'});
+  txt(svg,12,23,film?'Print one clear sheet. Keep each ring of 14 images in one piece.':'Print two identical sheets on thin opaque paper. Cut out all 14 picture windows in each face.',3);
+  line(svg,12,28,203.9,28);
+  layout.forEach((_,i)=>drawReel(svg,i));
+  line(svg,12,238.5,203.9,238.5);
+  txt(svg,12,247,'US Letter  ·  Actual size (100%)  ·  Single-sided',3.5,{'font-weight':'bold'});
+  txt(svg,12,254,film?'Solid lines mark the rim, center hole and seven advance slots.':'Cut the paper windows before gluing. Align the twin notches.',2.9);
+  txt(svg,12,259,film?'The dashed inner cut is optional. Leave every picture intact.':'Open the center and all seven advance slots through the stack.',2.9);
+  txt(svg,12,267,'Match both scale marks on every sheet before assembly.',2.8);
+  line(svg,146,264,196,264,.25);line(svg,146,262.8,146,265.2,.25);line(svg,196,244,196,265.2,.25);
+  line(svg,194.8,244,197.2,244,.25);
+  txt(svg,171,262.2,'50 mm',2.7,{'text-anchor':'middle'});
+  txt(svg,194,254,'20 mm',2.7,{'text-anchor':'end'});
+  $('view-film').classList.toggle('active',film);$('view-mask').classList.toggle('active',!film);
+}
+function notice(s=''){$('status').textContent=s}
+function editor(){
+  [...$('tabs').children].forEach((b,i)=>{b.classList.toggle('active',active===i);b.setAttribute('aria-pressed',String(i===active))});
+  $('copy-row').hidden=!active;$('copy').checked=reels[active].copy;$('inputs').hidden=reels[active].copy;
+  $('rows').replaceChildren();
+  reels[active].pairs.forEach((p,n)=>{
+    const row=document.createElement('div');row.className='row';
+    const number=document.createElement('span');number.textContent=String(n+1).padStart(2,'0');row.append(number);
+    for(const eye of eyes){
+      const b=document.createElement('button');b.className='eye'+(p[eye]?' loaded':'');
+      const name=eye==='L'?'Left':'Right';
+      b.textContent=name+' · '+(p[eye]?p[eye].name:'Choose');
+      b.setAttribute('aria-label','Scene '+(n+1)+' '+name.toLowerCase()+' eye'+(p[eye]?', '+p[eye].name:''));
+      b.title=b.textContent;b.disabled=busy;
+      b.onclick=()=>{target=[active,n,eye];$('file-one').value='';$('file-one').click()};row.append(b);
+    }
+    $('rows').append(row);
+  });
+  const loaded=count(resolveReel(active));
+  $('summary').textContent=(reels[active].copy?'Using reel A. ':'')+(loaded?loaded+' of 14 eye images loaded.':'Numbered stereo test scenes will print here.');
+  $('batch').disabled=busy;$('film').disabled=busy;$('mask').disabled=busy;
+}
+async function loadPicture(file){
+  const url=await new Promise((resolve,reject)=>{
+    const reader=new FileReader();
+    reader.onload=()=>resolve(reader.result);
+    reader.onerror=()=>reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+  const img=new Image();
+  img.src=url;
+  await img.decode();
+  return {url,name:file.name};
+}
+async function updateImages(i,files){
+  busy=true;notice('Reading images…');editor();
+  try{
+    const replacements=[];
+    for(const [n,eye,file] of files) replacements.push([n,eye,await loadPicture(file)]);
+    for(const [n,eye,img] of replacements) reels[i].pairs[n][eye]=img;
+    layer='film';notice();drawSheet();
+  }catch{notice('An image could not be read. Choose a JPEG, PNG or WebP file.')}
+  finally{busy=false;editor()}
+}
+labels.forEach((s,i)=>{const btn=document.createElement('button');btn.textContent='Reel '+s;
+  btn.onclick=()=>{active=i;notice();editor()};$('tabs').append(btn)});
+$('copy').onchange=e=>{reels[active].copy=e.target.checked;notice();editor();drawSheet()};
+$('file-one').onchange=e=>{if(e.target.files.length&&target){const [i,n,eye]=target;updateImages(i,[[n,eye,e.target.files[0]]])}};
+$('batch').onclick=()=>{$('file-batch').value='';$('file-batch').click()};
+$('file-batch').onchange=e=>{
+  const entries=[], seen=new Set();
+  for(const f of e.target.files){
+    const m=/^0?([1-7])[-_]([LR])\.(?:jpe?g|png|webp)$/i.exec(f.name);
+    if(!m){notice('Use names such as 01-L.jpg for batch loading, or choose files with the individual buttons.');return}
+    const eye=m[2].toUpperCase(),key=m[1]+eye;
+    if(seen.has(key)){notice('Two files refer to scene '+m[1]+', eye '+eye+'. Choose one per eye.');return}
+    seen.add(key);entries.push([Number(m[1])-1,eye,f]);
+  }
+  if(entries.length)updateImages(active,entries);
+};
+function preview(mode){layer=mode;drawSheet()}
+function printLayer(mode){
+  if(mode==='film'){
+    const partial=labels.findIndex((_,i)=>{const n=count(resolveReel(i));return n>0&&n<14});
+    if(partial!==-1){active=reels[partial].copy?0:partial;editor();notice('Complete the seven image pairs for reel '+labels[active]+' before printing.');return}
+  }
+  notice();preview(mode);requestAnimationFrame(()=>requestAnimationFrame(()=>window.print()));
+}
+$('film').onclick=()=>printLayer('film');$('mask').onclick=()=>printLayer('mask');
+$('view-film').onclick=()=>preview('film');$('view-mask').onclick=()=>preview('mask');
+editor();drawSheet();
+</script></body></html>

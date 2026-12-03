@@ -1,0 +1,35 @@
+[project]
+name = "vmreel"
+version = "0.1.0"
+description = "Turn single photographs into matched stereo pairs for View-Master reels"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+  "numpy",
+  "scipy",
+  "pillow>=11.3",
+  "pillow-heif",
+  "pyyaml",
+  "torch>=2.7",
+  "depth_pro_2 @ git+https://github.com/apple-aiml-research/ml-depth-pro-2@aa389cbb0b74341664ed663a0966c859905cd6c0",
+  "mediapipe",
+]
+
+[project.scripts]
+vmreel = "vmreel.cli:main"
+
+[dependency-groups]
+dev = ["pytest"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.metadata]
+allow-direct-references = true
+
+[tool.hatch.build.targets.wheel]
+packages = ["vmreel"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

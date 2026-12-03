@@ -1,0 +1,9 @@
+# Bubble Bath
+# Coordinates are source-photo pixels; read them off qa/grid.jpg.
+# Disparities are output pixels, left minus right: + in front of the window, - behind.
+title: Bubble Bath
+slot: 1
+
+crop:
+  center: [982, 805]
+  height: 1378
