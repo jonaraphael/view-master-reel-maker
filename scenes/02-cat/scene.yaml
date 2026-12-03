@@ -1,0 +1,20 @@
+# Garden Cat
+# Source photograph: "Cat Queen of Horniman Circle in Mumbai" by Rudolph.A.furtado,
+# CC0 1.0 (public domain dedication), 3840 px rendition of
+# https://commons.wikimedia.org/wiki/File:Cat_Queen_of_Horniman_Circle_in_Mumbai..JPG
+#
+# Coordinates are source-photo pixels; read them off qa/grid.jpg.
+# Disparities are output pixels, left minus right: + in front of the window, - behind.
+title: Garden Cat
+slot: 2
+
+crop:
+  center: [1790, 1340]   # ear tips, tail tip and front paws inside the visible window
+  height: 2600
+
+focus:
+  mode: point            # the face finder knows human faces only
+  point: [1973, 924]     # pupil of the eye nearer the camera
+
+layers:
+  jump: 1.5              # the scene spans 12 px, so leaf, leg and tail contours step less than the default 2.5

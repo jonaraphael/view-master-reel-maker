@@ -1,4 +1,4 @@
-"""Command line: ``vmreel init``, ``run``, ``status``, ``reel``, ``calibrate``."""
+"""Command line: ``vmreel init``, ``run``, ``status``, ``reel``, ``calibrate``, ``guard``."""
 
 from __future__ import annotations
 
@@ -168,6 +168,12 @@ def _parse_sets(pairs: list[str] | None) -> dict:
     return out
 
 
+def cmd_guard(args) -> None:
+    from . import guard
+
+    sys.exit(guard.main(["install" if args.install else "scan"]))
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="vmreel", description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -206,6 +212,10 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("scene")
     p.add_argument("--budgets", nargs="+", default=["20", "28", "36"])
     p.set_defaults(func=cmd_calibrate)
+
+    p = sub.add_parser("guard", help="check that no tracked file carries a photograph")
+    p.add_argument("--install", action="store_true", help="install the pre-commit and pre-push hooks")
+    p.set_defaults(func=cmd_guard)
 
     args = parser.parse_args(argv)
     args.func(args)
