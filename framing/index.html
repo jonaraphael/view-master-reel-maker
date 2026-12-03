@@ -1,0 +1,1809 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Frame the pictures</title>
+<meta name="description" content="Crop photographs under a viewfinder with the proportions of a View-Master reel window, preview them as a laser-printed transparency, and sort them into reels. Nothing is uploaded: the pictures stay in this browser and on this computer.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23f4ecd9' stroke='%231e1a15' stroke-width='1.5'/%3E%3Cg fill='%23c2311d'%3E%3Crect x='3.5' y='13.5' width='6' height='5' rx='1'/%3E%3Crect x='22.5' y='13.5' width='6' height='5' rx='1'/%3E%3C/g%3E%3Ccircle cx='16' cy='16' r='2' fill='%231e1a15'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:dark;
+  --bench:#15120e;--well:#0d0b08;--card:#211c16;--ink:#f5efe3;--muted:#b6ab97;--faint:#7d7364;--line:#3b342a;--line-strong:#5a5043;
+  --accent:#c2311d;--accent-down:#a22614;--hot:#ff7a5f;--focus:#e8a33d;--ok:#8fd6a8;--warn:#f0b55a;
+  --display:Futura,"Century Gothic","Avenir Next",Avenir,"Segoe UI",system-ui,sans-serif;
+  --text:"Avenir Next",Avenir,"Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  --window:11.9%/13.3%;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bench);color:var(--ink);font:14px/1.45 var(--text);-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden}
+h1,h2,p,ol,ul{margin:0;padding:0}
+ol,ul{list-style:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+code{font:.92em var(--mono)}
+[hidden]{display:none!important}
+:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:36px;padding:0 16px;border-radius:999px;border:1px solid var(--line-strong);background:transparent;font-weight:600;font-size:14px;white-space:nowrap;transition:background .15s,border-color .15s}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.primary:hover{background:var(--accent-down);border-color:var(--accent-down)}
+.btn.small{min-height:30px;padding:0 12px;font-size:13px}
+.btn:disabled{opacity:.4;cursor:default}
+.link{border:0;background:transparent;padding:0;color:var(--muted);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.2em;font-size:13px}
+.link:hover{color:var(--ink)}
+.label{font:500 11px/1 var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--muted)}
+
+/* Top bar */
+.bar{display:flex;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.brand{font:500 11px/1 var(--display);letter-spacing:.24em;text-transform:uppercase;color:var(--muted);white-space:nowrap;text-decoration:none}
+a.brand:hover{color:var(--ink)}
+.where{font-size:13px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:28ch}
+h1{font:500 19px/1 var(--display);letter-spacing:.01em;white-space:nowrap}
+.saved{margin-left:auto;font-size:13px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.saved.busy{color:var(--warn)}
+
+/* Desk: loose photographs, the viewfinder, the settings of the picture in it */
+.desk{display:grid;grid-template-columns:188px minmax(0,1fr) 272px;min-height:0}
+.tray{border-right:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);min-height:0}
+.tray.over{background:#ffffff0a}
+.tray-head{display:flex;align-items:baseline;justify-content:space-between;padding:12px 12px 8px}
+.tray-head span{font-size:12px;color:var(--faint)}
+.loose{overflow:auto;padding:4px 12px 14px;display:grid;grid-template-columns:1fr 1fr;gap:10px 8px;align-content:start}
+.loose p{grid-column:1/-1;color:var(--faint);font-size:13px;line-height:1.4}
+
+.tile{display:grid;gap:4px;min-width:0;cursor:grab;border-radius:8px}
+.chip{display:block;position:relative;aspect-ratio:1175/1050;border-radius:var(--window);overflow:hidden;background:#000;box-shadow:0 0 0 1px var(--line)}
+.chip img{position:absolute;left:50%;top:50%;height:auto;max-width:none;pointer-events:none;user-select:none}
+.tile.on .chip{box-shadow:0 0 0 2px var(--hot)}
+.tile:hover .chip{box-shadow:0 0 0 1px var(--muted)}
+.tile.on:hover .chip{box-shadow:0 0 0 2px var(--hot)}
+.cap{font-size:11.5px;line-height:1.25;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile.on .cap{color:var(--ink)}
+
+.stage{position:relative;overflow:hidden;background:radial-gradient(60% 70% at 50% 50%,#241f18 0,transparent 78%),var(--well);touch-action:none;user-select:none;min-height:0}
+.stage:focus-visible{outline-offset:-2px}
+#photo{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;pointer-events:none;-webkit-user-drag:none}
+#print{position:absolute;border-radius:var(--window);pointer-events:none}
+#shield{position:absolute;border-radius:var(--window);box-shadow:0 0 0 200vmax rgba(13,11,8,.5);pointer-events:none;transition:box-shadow .18s}
+.stage.hide #shield{box-shadow:0 0 0 200vmax #0d0b08}
+#shield::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:0 0 0 1px #f5efe3cc}
+#bleed{position:absolute;border:1px dashed #f5efe366;pointer-events:none}
+.stage.hide #bleed{border-color:#f5efe326}
+#box{position:absolute;left:0;top:0;transform-origin:0 0;border:1px solid var(--hot);pointer-events:none}
+#box i{position:absolute;width:9px;height:9px;margin:-5px;background:#fff;border:1px solid #15120e;box-shadow:0 0 0 1px #ffffff40}
+#pivot{position:absolute;width:13px;height:13px;margin:-6.5px;pointer-events:none;opacity:.8;
+  background:linear-gradient(#fff,#fff) 50% 50%/1px 13px no-repeat,linear-gradient(#fff,#fff) 50% 50%/13px 1px no-repeat;filter:drop-shadow(0 0 1px #000)}
+.hud{position:absolute;left:14px;right:14px;bottom:10px;font-size:12px;line-height:1.4;color:var(--muted);text-align:center;pointer-events:none;text-shadow:0 1px 2px #000}
+.hud b{color:var(--ink);font-weight:600}
+.empty{position:absolute;inset:18px;border:1px dashed var(--line-strong);border-radius:18px;display:grid;place-content:center;justify-items:center;gap:12px;text-align:center;padding:24px}
+.empty h2{font:500 26px/1.1 var(--display)}
+.empty p{color:var(--muted);max-width:50ch}
+.empty .row{justify-content:center}
+
+.panel{border-left:1px solid var(--line);overflow:auto;padding:12px 14px 18px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-content:start;min-height:0}
+.panel section{display:grid;gap:8px}
+.panel .label{margin-bottom:1px}
+.field{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.field input,.field select,.new-reel input,.reel-title{height:32px;padding:0 9px;border-radius:8px;border:1px solid var(--line);background:#00000050;color:var(--ink);font-size:14px;min-width:0;width:100%}
+.field input:hover,.field select:hover,.reel-title:hover{border-color:var(--line-strong)}
+.field input::placeholder,.new-reel input::placeholder{color:var(--faint)}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+input[type=range]{width:100%;accent-color:var(--hot);height:22px;padding:0;border:0;background:transparent}
+.seg{display:flex;border:1px solid var(--line-strong);border-radius:999px;padding:2px}
+.seg button{flex:1;min-height:28px;padding:0 8px;border-radius:999px;border:0;background:transparent;font-size:12.5px;font-weight:600;color:var(--muted);white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bench)}
+.note{font-size:12.5px;line-height:1.4;color:var(--muted)}
+.note.warn{color:var(--warn)}
+.note code{color:var(--ink)}
+.icon{width:32px;min-height:30px;padding:0;font-size:16px}
+
+/* Reels */
+.reels{border-top:1px solid var(--line);background:var(--card);max-height:40vh;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr)}
+.reels-head{display:flex;align-items:center;gap:12px;padding:8px 16px;border-bottom:1px solid var(--line)}
+.reels-head p{color:var(--faint);font-size:12.5px;margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.new-reel{display:flex;gap:6px;align-items:center}
+.new-reel input{width:190px;height:30px}
+.reel-list{overflow:auto;padding:4px 16px 10px}
+.reel{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.reel:first-child{border-top:0}
+.reel-head{display:grid;gap:3px;min-width:0}
+.reel-title{height:28px;border-color:transparent;background:transparent;padding:0 6px;margin-left:-6px;font:500 15px var(--display)}
+.reel-title:focus{background:#00000050;border-color:var(--line-strong)}
+.reel-head span{font-size:12px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.slots{display:grid;grid-template-columns:repeat(7,minmax(0,92px));gap:10px}
+.slot{position:relative;min-width:0}
+.slot .hole{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);border:1px dashed var(--line-strong);font:500 15px var(--display);color:var(--faint)}
+.slot.over .hole,.slot.over .chip{border-color:var(--hot);box-shadow:0 0 0 2px var(--hot)}
+.slot .n{position:absolute;left:5px;top:3px;z-index:1;font:600 10px var(--text);color:#fff;text-shadow:0 1px 2px #000;pointer-events:none}
+.slot .cap{display:none}
+.slot .ghost{display:grid;place-items:center;aspect-ratio:1175/1050;border-radius:var(--window);background:#00000050;border:1px solid var(--line);font-size:10px;color:var(--faint);padding:4px;text-align:center;overflow:hidden;word-break:break-all}
+.none{color:var(--faint);font-size:13px;padding:10px 0}
+
+.drop{position:fixed;inset:10px;z-index:50;display:none;border:2px dashed var(--hot);border-radius:22px;background:rgba(21,18,14,.55);pointer-events:none;place-items:center}
+.drop.on{display:grid}
+.drop div{padding:12px 22px;border-radius:999px;background:var(--bench);border:1px solid var(--line);font:600 16px/1.3 var(--text)}
+.toast{white-space:pre-line;position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;max-width:min(680px,calc(100% - 32px));padding:10px 18px;border-radius:12px;background:#2a231b;border:1px solid var(--line-strong);box-shadow:0 12px 30px rgba(0,0,0,.5);font-size:14px}
+.toast.bad{border-color:var(--hot)}
+.over-all{position:fixed;inset:0;z-index:70;background:var(--bench);display:grid;place-content:center;justify-items:center;gap:14px;text-align:center;padding:24px}
+.over-all h2{font:500 30px/1.1 var(--display)}
+.over-all p{color:var(--muted);max-width:56ch}
+.over-all code{color:var(--ink);overflow-wrap:anywhere}
+.over-all p.next{max-width:100%}
+.over-all a{color:var(--ink)}
+.over-all .row{justify-content:center;margin-top:6px}
+
+@media (max-width:1000px){
+  .desk{grid-template-columns:132px minmax(0,1fr) 232px}
+  .loose{grid-template-columns:1fr}
+  .reel{grid-template-columns:140px minmax(0,1fr)}
+  .brand{display:none}
+}
+@media (max-width:720px){  /* one column that scrolls: photographs, viewfinder, settings, reels */
+  html,body{height:auto}
+  body{display:block;overflow:visible}
+  .desk{grid-template-columns:minmax(0,1fr)}
+  .tray{display:block;border-right:0;border-bottom:1px solid var(--line)}
+  .loose{grid-template-columns:repeat(4,1fr);max-height:150px}
+  .stage{height:62vh}
+  .panel{border-left:0;border-top:1px solid var(--line);overflow:visible}
+  .reels{display:block;max-height:none}
+  .reels-head{flex-wrap:wrap}
+  .reels-head p{flex-basis:100%;white-space:normal}
+  .new-reel{flex:1}
+  .new-reel input{width:auto;flex:1}
+  .reel-list{overflow:visible}
+  .reel{grid-template-columns:minmax(0,1fr)}
+  .slots{gap:6px}
+  .saved{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <a class="brand" href="https://jonaraphael.com/viewmaster/" target="_blank" rel="noopener" title="The print page for finished reels">View-Master reel maker</a>
+  <h1>Frame the pictures</h1>
+  <span class="where" id="where"></span>
+  <span class="saved" id="saved" role="status" aria-live="polite"></span>
+  <button class="btn small" id="again" type="button" hidden></button>
+  <button class="btn small" id="pick" type="button" hidden>Open a folder…</button>
+  <button class="btn small" id="leave" type="button" hidden>Close folder</button>
+  <button class="btn small" id="add" type="button">Add photographs</button>
+  <input type="file" id="files" multiple accept="image/*,.heic,.heif,.dng,.tif,.tiff" hidden>
+  <button class="btn small primary" id="done" type="button">Done</button>
+</header>
+
+<main class="desk">
+  <aside class="tray" id="tray" aria-label="Photographs not in a reel">
+    <div class="tray-head"><h2 class="label">Photographs</h2><span id="loose-count"></span></div>
+    <div class="loose" id="loose"></div>
+  </aside>
+
+  <section class="stage" id="stage" tabindex="0" role="application" aria-label="Viewfinder. Drag to move the photograph, drag a handle to scale it, drag outside it to rotate. Arrow keys move it one pixel.">
+    <img id="photo" alt="" hidden>
+    <canvas id="print" hidden></canvas>
+    <div id="shield" hidden></div>
+    <div id="bleed" hidden></div>
+    <div id="box" hidden><i style="left:0;top:0"></i><i style="left:50%;top:0"></i><i style="left:100%;top:0"></i><i style="left:100%;top:50%"></i><i style="left:100%;top:100%"></i><i style="left:50%;top:100%"></i><i style="left:0;top:100%"></i><i style="left:0;top:50%"></i></div>
+    <div id="pivot" hidden></div>
+    <p class="hud" id="hud" hidden></p>
+    <div class="empty" id="empty">
+      <h2>Drop photographs here</h2>
+      <p id="empty-text"></p>
+      <div class="row">
+        <button class="btn primary" id="add-2" type="button">Choose photographs</button>
+        <button class="btn" id="again-2" type="button" hidden></button>
+        <button class="btn" id="pick-2" type="button" hidden>Open a folder…</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel" id="panel" aria-label="The picture in the viewfinder" hidden>
+    <section>
+      <label class="field">Caption, printed on the reel
+        <input id="title" type="text" maxlength="60" placeholder="No caption" autocomplete="off"></label>
+      <p class="note" id="file"></p>
+    </section>
+
+    <section>
+      <h2 class="label">Frame</h2>
+      <div class="pair">
+        <label class="field">Scale, %<input id="f-scale" type="number" step="0.1" min="1" inputmode="decimal"></label>
+        <label class="field">Rotate, °<input id="f-rot" type="number" step="0.1" inputmode="decimal"></label>
+        <label class="field">Centre X, px<input id="f-x" type="number" step="1" inputmode="decimal"></label>
+        <label class="field">Centre Y, px<input id="f-y" type="number" step="1" inputmode="decimal"></label>
+      </div>
+      <label class="field">Straighten<input id="f-tilt" type="range" min="-45" max="45" step="0.1"></label>
+      <div class="row">
+        <button class="btn small icon" id="ccw" type="button" title="Turn a quarter anticlockwise" aria-label="Turn a quarter anticlockwise">&#8630;</button>
+        <button class="btn small icon" id="cw" type="button" title="Turn a quarter clockwise" aria-label="Turn a quarter clockwise">&#8631;</button>
+        <button class="btn small" id="fill" type="button" title="The largest frame that stays inside the photograph">Fill frame</button>
+        <button class="btn small" id="undo" type="button" title="Undo (⌘Z)">Undo</button>
+      </div>
+      <p class="note" id="res"></p>
+      <p class="note warn" id="past" hidden>The frame reaches past the photograph. The gap is filled with its mirror image.</p>
+    </section>
+
+    <section>
+      <h2 class="label">Outside the window</h2>
+      <div class="seg" role="group" aria-label="Outside the window">
+        <button type="button" data-mask="dim" aria-pressed="true">Dimmed</button><button type="button" data-mask="hide" aria-pressed="false">Hidden</button>
+      </div>
+    </section>
+
+    <section>
+      <h2 class="label">Shown as</h2>
+      <div class="seg" role="group" aria-label="Shown as">
+        <button type="button" data-show="photo" aria-pressed="true">Photo</button><button type="button" data-show="230" aria-pressed="false">Print, 230 lpi</button><button type="button" data-show="170" aria-pressed="false">170 lpi</button>
+      </div>
+      <p class="note" id="print-note">Photographic film holds the picture as shown. A laser-printed transparency breaks it into toner dots.</p>
+    </section>
+
+    <section>
+      <h2 class="label">Reel</h2>
+      <div class="pair">
+        <label class="field">Reel<select id="p-reel"></select></label>
+        <label class="field">Slot<select id="p-slot"></select></label>
+      </div>
+      <button class="link" id="remove" type="button" hidden>Move this photograph's folder to the Trash</button>
+    </section>
+  </aside>
+</main>
+
+<section class="reels" aria-label="Reels">
+  <div class="reels-head">
+    <h2 class="label">Reels</h2>
+    <p>Drag a photograph into a slot. Drag it to another slot, or back to the photographs, to change your mind.</p>
+    <form class="new-reel" id="new-reel">
+      <label class="sr" for="reel-name">Name of a new reel</label>
+      <input id="reel-name" type="text" maxlength="60" placeholder="Name a new reel" autocomplete="off" required>
+      <button class="btn small" type="submit">Add reel</button>
+    </form>
+  </div>
+  <div class="reel-list" id="reel-list"></div>
+</section>
+
+<div class="drop" id="drop"><div>Drop to add photographs</div></div>
+<div class="toast" id="toast" role="alert" hidden></div>
+
+<script id="frame-host" type="application/json">null</script>
+
+<script id="folder-code">
+'use strict';
+/* The folder format, kept by the page itself when no `vmreel frame` is behind it: scenes/<name>/ with
+   the photograph and its scene.yaml, and reels/<name>.yaml. It does what vmreel/frame.py does, and
+   tests/test_frame_page.py runs this block under node against that module. Nothing here touches the
+   document. */
+const VMFolder = (() => {
+const SLOTS = 7, OUTPUT = {size: [1255, 1130], visible: [1175, 1050]};
+const SUFFIXES = ['.jpg', '.jpeg', '.heic', '.heif', '.png', '.tif', '.tiff', '.dng', '.webp'];
+const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
+class Refused extends Error {}  // a request that is not carried out; the message is shown on the page
+class Unread extends Error {    // YAML outside the plain subset read here; the file is left alone
+  constructor(what) { super(`this page does not read ${what}`); }
+}
+
+/* ---- YAML, read: the plain subset that the tool and the runbook write. Anything else is refused. ---- */
+
+const NULLS = /^(?:~|null|Null|NULL|)$/;
+const BOOLS = /^(?:yes|Yes|YES|no|No|NO|true|True|TRUE|false|False|FALSE|on|On|ON|off|Off|OFF)$/;
+const INT = /^[-+]?(?:0|[1-9][0-9]*)$/, FLOAT = /^(?:[-+]?[0-9]+\.[0-9]*|\.[0-9]+)$/;
+// Forms a full YAML reader takes as a number, a date or a merge key, and this one does not handle.
+const OTHER = new RegExp('^(?:' + [
+  '[-+]?[0-9][0-9_]*\\.[0-9_]*(?:[eE][-+][0-9]+)?', '\\.[0-9][0-9_]*(?:[eE][-+][0-9]+)?', '[-+]?[0-9][0-9_]*(?::[0-5]?[0-9])+\\.[0-9_]*',
+  '[-+]?\\.(?:inf|Inf|INF)', '\\.(?:nan|NaN|NAN)', '[-+]?0b[0-1_]+', '[-+]?0[0-7_]+', '[-+]?(?:0|[1-9][0-9_]*)', '[-+]?0x[0-9a-fA-F_]+',
+  '[-+]?[1-9][0-9_]*(?::[0-5]?[0-9])+', '<<', '=', '[0-9]{4}-[0-9]{2}-[0-9]{2}',
+  '[0-9]{4}-[0-9][0-9]?-[0-9][0-9]?(?:[Tt]|[ \\t]+)[0-9][0-9]?:[0-9]{2}:[0-9]{2}(?:\\.[0-9]*)?(?:[ \\t]*(?:Z|[-+][0-9][0-9]?(?::[0-9]{2})?))?',
+].join('|') + ')$');
+function resolve(word) {
+  if (NULLS.test(word)) return null;
+  if (BOOLS.test(word)) return /^(?:yes|true|on)$/i.test(word);
+  if (INT.test(word) || FLOAT.test(word)) return Number(word);
+  if (OTHER.test(word)) throw new Unread(`the value ${word}`);
+  return word;
+}
+
+// A value written on one line: a word, a quoted string, [a, b] or {key: value}.
+function inlineValue(text) {
+  let i = 0;
+  const fail = what => { throw new Unread(what); };
+  const space = () => { while (text[i] === ' ' || text[i] === '\t') i++; };
+  const closes = c => c === ',' || c === ']' || c === '}';
+  const quoted = () => {
+    const mark = text[i++];
+    if (mark === "'") {
+      for (let out = ''; ;) {
+        const end = text.indexOf("'", i);
+        if (end < 0) fail('a quoted value that runs over several lines');
+        out += text.slice(i, end);
+        i = end + 1;
+        if (text[i] !== "'") return out;
+        out += "'";
+        i++;
+      }
+    }
+    const start = i;
+    while (i < text.length && text[i] !== '"') i += text[i] === '\\' ? 2 : 1;
+    if (i >= text.length) fail('a quoted value that runs over several lines');
+    const raw = text.slice(start, i++);
+    try { return JSON.parse(`"${raw.replace(/\t/g, '\\t')}"`); } catch (error) { return fail(`the escape in "${raw}"`); }
+  };
+  const plain = flow => {
+    const start = i;
+    for (; i < text.length; i++) {
+      const c = text[i], after = text[i + 1];
+      if (flow && (closes(c) || c === '[' || c === '{')) break;
+      if (c === '#' && (text[i - 1] === ' ' || text[i - 1] === '\t')) break;
+      if (c === ':' && (after === undefined || after === ' ' || after === '\t' || (flow && closes(after)))) fail('a mapping written without braces');
+    }
+    const word = text.slice(start, i).trim();
+    if (/^[&*!|>%@`,\]}]/.test(word) || /^[-?:](?:[ \t]|$)/.test(word)) fail(`the value ${word}`);
+    return resolve(word);
+  };
+  const value = flow => {
+    space();
+    const c = text[i];
+    if (c === undefined || c === '#' || (flow && closes(c))) return null;
+    if (c === '"' || c === "'") return quoted();
+    if (c === '[') {
+      i++;
+      for (const list = []; ;) {
+        space();
+        if (text[i] === ']') { i++; return list; }
+        if (i >= text.length) fail('a list that runs over several lines');
+        list.push(value(true));
+        space();
+        if (text[i] === ',') i++;
+        else if (text[i] !== ']') fail('a list that runs over several lines');
+      }
+    }
+    if (c === '{') {
+      i++;
+      for (const map = Object.create(null); ;) {
+        space();
+        if (text[i] === '}') { i++; return map; }
+        if (i >= text.length) fail('a mapping that runs over several lines');
+        let key;
+        if (text[i] === '"' || text[i] === "'") key = quoted();
+        else {
+          const word = /^[A-Za-z_][\w.-]*/.exec(text.slice(i));
+          if (!word) fail(`the key at ${text.slice(i)}`);
+          key = word[0];
+          i += key.length;
+        }
+        space();
+        if (text[i] !== ':') fail(`the key ${key} with no value`);
+        i++;
+        if (key in map) fail(`the key ${key} twice`);
+        map[key] = value(true);
+        space();
+        if (text[i] === ',') i++;
+        else if (text[i] !== '}') fail('a mapping that runs over several lines');
+      }
+    }
+    return plain(flow);
+  };
+  const out = value(false);
+  space();
+  if (i < text.length && text[i] !== '#') fail(`what follows the value in ${text.trim()}`);
+  return out;
+}
+
+// One top-level key and the lines under it, as {key: value}.
+function blockValue(lines) {
+  const ls = [], KEY = /^([A-Za-z_][\w.-]*)[ \t]*:(?:[ \t]+(.*))?$/;
+  for (const line of lines) {
+    const indent = /^[ \t]*/.exec(line)[0], text = line.slice(indent.length).trimEnd();
+    if (!text || text[0] === '#') continue;
+    if (indent.includes('\t')) throw new Unread('a tab in the indentation');
+    ls.push({indent: indent.length, text});
+  }
+  const item = t => t === '-' || t.startsWith('- ');
+  const deeper = (i, indent) => { if (ls[i] && ls[i].indent > indent) throw new Unread('a value that runs over several lines'); };
+  const node = (i, indent) => {
+    const t = ls[i].text;
+    if (item(t)) return seq(i, indent);
+    if (KEY.test(t)) return map(i, indent);
+    if (ls[i + 1] && ls[i + 1].indent >= indent) throw new Unread('a value that runs over several lines');
+    return [inlineValue(t), i + 1];
+  };
+  const map = (i, indent) => {
+    const out = Object.create(null);
+    while (i < ls.length && ls[i].indent === indent) {
+      const m = KEY.exec(ls[i].text);
+      if (!m) throw new Unread(`the line ${ls[i].text}`);
+      const key = m[1], rest = m[2] || '', next = ls[i + 1];
+      if (key in out) throw new Unread(`the key ${key} twice`);
+      if (rest && rest[0] !== '#') { out[key] = inlineValue(rest); deeper(++i, indent); }
+      else if (next && next.indent > indent) [out[key], i] = node(i + 1, next.indent);
+      else if (next && next.indent === indent && item(next.text)) [out[key], i] = seq(i + 1, indent);
+      else { out[key] = null; i++; }
+    }
+    return [out, i];
+  };
+  const seq = (i, indent) => {
+    const out = [];
+    while (i < ls.length && ls[i].indent === indent && item(ls[i].text)) {
+      const after = ls[i].text.slice(1), inner = after.trimStart(), column = indent + 1 + after.length - inner.length, next = ls[i + 1];
+      let value = null;
+      if (!inner || inner[0] === '#') {
+        if (next && next.indent > indent) [value, i] = node(i + 1, next.indent);
+        else i++;
+      } else if (item(inner)) throw new Unread('a list inside a list item');
+      else if (KEY.test(inner)) { ls[i] = {indent: column, text: inner}; [value, i] = map(i, column); }
+      else { value = inlineValue(inner); deeper(++i, indent); }
+      out.push(value);
+    }
+    return [out, i];
+  };
+  const [value, end] = map(0, ls[0].indent);
+  if (end !== ls.length) throw new Unread(`the line ${ls[end].text}`);
+  return value;
+}
+
+function splitLines(text) {
+  const lines = String(text).split(/\r\n|\r|\n/);
+  if (lines[lines.length - 1] === '') lines.pop();
+  return lines;
+}
+const escapeRe = text => text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function find(lines, key) {
+  const pattern = new RegExp(`^${escapeRe(key)}[ \\t]*:(?:[ \\t]|$)`), at = lines.findIndex(line => pattern.test(line));
+  return at < 0 ? null : at;
+}
+// One past the last line that belongs to the top-level key on line `start`.
+function blockEnd(lines, start) {
+  let end = start + 1;
+  for (let i = start + 1; i < lines.length; i++) {
+    const line = lines[i];
+    if (!line.trim() || line.startsWith('#')) continue;  // part of the block only if more of the block follows
+    if (line[0] === ' ' || line[0] === '\t' || line.startsWith('-')) end = i + 1;
+    else break;
+  }
+  return end;
+}
+// Where a new top-level key goes: after the last of `keys` present, else after the opening comments.
+function afterHead(lines, keys) {
+  const found = keys.map(key => find(lines, key)).filter(at => at !== null).map(at => blockEnd(lines, at));
+  if (found.length) return Math.max(...found);
+  const at = lines.findIndex(line => !line.startsWith('#'));
+  return at < 0 ? lines.length : at;
+}
+// The values of some top-level keys of a file; a key the file lacks is left out.
+function topValues(text, keys) {
+  const lines = splitLines(text), out = {};
+  if (lines.some(line => /^(?:---|\.\.\.)(?:[ \t]|$)|^[%{[]/.test(line))) throw new Unread('a file that is not a plain list of keys');
+  for (const key of keys) {
+    const at = find(lines, key);
+    if (at === null) continue;
+    const end = blockEnd(lines, at);
+    if (find(lines.slice(end), key) !== null) throw new Unread(`a file with the key ${key} twice`);
+    out[key] = blockValue(lines.slice(at, end))[key];
+  }
+  return out;
+}
+
+function readScene(text) {
+  const got = topValues(text, ['title', 'crop', 'source']), crop = got.crop ?? {};
+  const number = v => v === null || v === undefined || typeof v === 'number';
+  if (typeof crop !== 'object' || Array.isArray(crop)) throw new Unread('a crop that is not a set of keys');
+  if (crop.center != null && !(Array.isArray(crop.center) && crop.center.length === 2 && crop.center.every(v => typeof v === 'number'))) throw new Unread('a crop.center that is not [x, y]');
+  if (!number(crop.height) || !number(crop.rotate)) throw new Unread('a crop.height or crop.rotate that is not a number');
+  return {
+    title: got.title ? String(got.title) : '',
+    source: got.source ? String(got.source) : null,
+    crop: {center: crop.center ?? null, height: crop.height ?? null, rotate: crop.rotate || 0},
+  };
+}
+function readReel(text, stem) {
+  const got = topValues(text, ['name', 'title', 'scenes']), listed = got.scenes ?? [];
+  if (!Array.isArray(listed)) throw new Unread('a scenes key that is not a list');
+  const entries = listed.map((raw, position) => {
+    if (typeof raw !== 'string' && (typeof raw !== 'object' || Array.isArray(raw))) throw new Unread(`the scenes entry ${raw}`);
+    const entry = typeof raw === 'string' ? {scene: raw} : {...raw};
+    if (!('slot' in entry)) entry.slot = position + 1;
+    return entry;
+  });
+  return {title: String(got.title || got.name || stem), entries};
+}
+
+/* ---- YAML, written: files are edited as text, so comments and every other key stay ---- */
+
+const RESERVED = /^(?:null|true|false|yes|no|on|off|y|n)$/i;
+const quote = text => JSON.stringify(text).replace(/[\u0085\u2028\u2029\ufeff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+// One value as it is written after a key: plain where that reads back the same, quoted otherwise.
+function scalar(value) {
+  if (value === null || value === undefined) return '';
+  if (typeof value !== 'string') return String(value);
+  return /^\p{L}[\p{L}\p{N} _.,'()/+-]*$/u.test(value) && value === value.trim() && !RESERVED.test(value) ? value : quote(value);
+}
+// A value in flow style on one line.
+function inline(value) {
+  if (value === null || value === undefined) return 'null';
+  if (Array.isArray(value)) return `[${value.map(inline).join(', ')}]`;
+  if (typeof value === 'object') return `{${Object.entries(value).map(([key, v]) => `${/^[A-Za-z_][\w.-]*$/.test(key) ? key : quote(key)}: ${inline(v)}`).join(', ')}}`;
+  if (typeof value !== 'string') return String(value);
+  return /^[A-Za-z_][\w./-]*$/.test(value) && !RESERVED.test(value) ? value : quote(value);
+}
+// Rounded as Python rounds: to the nearest, and to the even neighbour from exactly half way.
+function round(x, places = 0) {
+  const scaled = x * 10 ** places;
+  if (Number.isInteger(x * 8) && Math.abs(scaled % 1) === 0.5) { const up = Math.round(scaled); return (up % 2 ? up - 1 : up) / 10 ** places; }
+  return Number(x.toFixed(places));
+}
+function number(value, places = 0) {
+  let text = round(Number(value), places).toFixed(places);
+  if (text.includes('.')) text = text.replace(/0+$/, '').replace(/\.$/, '');
+  return text === '-0' || text === '' ? '0' : text;
+}
+const words = text => String(text ?? '').split(/[\s\x1c-\x1f\x85]+/).filter(Boolean).join(' ');
+const VALUE_LINE = String.raw`[ \t]*:[ \t]*(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^#]*?)(?<tail>[ \t]+#.*)?[ \t]*$`;
+
+// Set a top-level value, keeping every other line and the comment that follows the value.
+function setValue(text, key, value, after = []) {
+  const lines = splitLines(text), shown = `${key}: ${scalar(value)}`.trimEnd(), at = find(lines, key);
+  if (at === null) lines.splice(afterHead(lines, after), 0, shown);
+  else {
+    const end = blockEnd(lines, at), match = end === at + 1 ? new RegExp(`^${escapeRe(key)}${VALUE_LINE}`).exec(lines[at]) : null;
+    lines.splice(at, end - at, shown + ((match && match.groups.tail) || ''));
+  }
+  return lines.join('\n') + '\n';
+}
+
+// A crop from the viewfinder, checked and rounded to what is written in scene.yaml.
+function cleanCrop(crop) {
+  const real = v => (typeof v === 'number' || (typeof v === 'string' && v.trim())) ? Number(v) : NaN;
+  const center = crop && Array.isArray(crop.center) && crop.center.length === 2 ? crop.center.map(real) : [NaN, NaN];
+  const height = real(crop && crop.height), turned = real((crop && crop.rotate) || 0);
+  if (![...center, height, turned].every(Number.isFinite) || height < 8) throw new Refused('crop needs center [x, y], a height of at least 8 source pixels, and rotate');
+  let rest = (turned + 180) % 360;
+  if (rest < 0) rest += 360;
+  const rotate = round(rest - 180, 2);
+  return {center: [round(center[0]), round(center[1])], height: round(height), rotate: rotate === -180 ? 180 : rotate};
+}
+function checked(text, crop) {
+  let same = false;
+  try {
+    const got = topValues(text, ['crop']).crop;
+    same = got.center.length === 2 && got.center[0] === crop.center[0] && got.center[1] === crop.center[1] && got.height === crop.height && got.rotate === crop.rotate;
+  } catch (error) { same = false; }
+  if (!same) throw new Refused('scene.yaml could not be edited safely; set crop there by hand');
+  return text;
+}
+// Write crop.center, crop.height and crop.rotate into a scene.yaml. The template's commented-out
+// `# crop:` block becomes the live one; in a live block each value is replaced where it stands.
+function setCrop(text, crop) {
+  crop = cleanCrop(crop);
+  const want = [['center', `[${number(crop.center[0])}, ${number(crop.center[1])}]`], ['height', number(crop.height)], ['rotate', number(crop.rotate, 2)]];
+  const block = ['crop:', ...want.map(([key, value]) => `  ${key}: ${value}`)];
+  const lines = splitLines(text), at = find(lines, 'crop');
+  if (at === null) {
+    const template = lines.findIndex(line => /^#[ \t]*crop[ \t]*:/.test(line));
+    if (template >= 0) {
+      let end = template + 1;
+      while (end < lines.length && /^#[ \t]+(center|height|rotate)[ \t]*:/.test(lines[end])) end++;
+      lines.splice(template, end - template, ...block);
+    } else {
+      const where = afterHead(lines, ['title', 'slot']);
+      lines.splice(where, 0, ...(where && lines[where - 1].trim() ? [''] : []), ...block);
+    }
+    return checked(lines.join('\n') + '\n', crop);
+  }
+  const end = blockEnd(lines, at), body = lines.slice(at + 1, end);
+  if (!lines[at].slice(lines[at].indexOf(':') + 1).split('#')[0].trim()) {  // block style: replace value by value
+    const first = body.find(line => (line[0] === ' ' || line[0] === '\t') && line.trim());
+    const indent = first ? /^[ \t]+/.exec(first)[0] : '  ';
+    let last = -1;
+    for (const [key, value] of want) {
+      const pattern = new RegExp(`^[ \\t]+${key}${VALUE_LINE}`), found = body.findIndex(line => pattern.test(line));
+      if (found < 0) body.splice(++last, 0, `${indent}${key}: ${value}`);
+      else { last = found; body[found] = `${indent}${key}: ${value}${pattern.exec(body[found]).groups.tail || ''}`; }
+    }
+    try { return checked([...lines.slice(0, at + 1), ...body, ...lines.slice(end)].join('\n') + '\n', crop); }
+    catch (error) { if (!(error instanceof Refused)) throw error; }  // a value spread over several lines: write the block afresh
+  }
+  let kept = {};
+  try { kept = blockValue(lines.slice(at, end)).crop || {}; } catch (error) { kept = {}; }
+  if (typeof kept !== 'object' || Array.isArray(kept)) kept = {};
+  const others = Object.entries(kept).filter(([key]) => !want.some(([mine]) => mine === key)).map(([key, value]) => `  ${key}: ${inline(value)}`);
+  lines.splice(at, end - at, ...block, ...others);
+  return checked(lines.join('\n') + '\n', crop);
+}
+
+// Rewrite the `scenes` list of a reel file. Everything outside that list stays as it is.
+function setScenes(text, entries) {
+  const block = [entries.length ? 'scenes:' : 'scenes: []'], order = e => Number.isInteger(e.slot) ? e.slot : 10 ** 6;
+  for (const entry of [...entries].sort((a, b) => order(a) - order(b))) {
+    block.push(`  - scene: ${scalar(entry.scene ?? '')}`, `    slot: ${scalar(entry.slot)}`);
+    for (const [key, value] of Object.entries(entry)) if (key !== 'scene' && key !== 'slot') block.push(`    ${key}: ${inline(value)}`);
+  }
+  const lines = splitLines(text), at = find(lines, 'scenes');
+  if (at === null) lines.push(...block);
+  else lines.splice(at, blockEnd(lines, at) - at, ...block);
+  return lines.join('\n') + '\n';
+}
+
+// A folder or file name from a title: "Été 2026" gives "ete-2026".
+const slug = text => String(text).normalize('NFKD').replace(/\p{M}/gu, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+const SCENE_TEMPLATE = [
+  '# {header}',
+  '# Coordinates are source-photo pixels; read them off qa/grid.jpg.',
+  '# Disparities are output pixels, left minus right: + in front of the window, - behind.',
+  'title: {title}',
+  'slot: {slot}',
+  '',
+  '# crop:                 # `vmreel frame` writes this block when the picture is framed there',
+  '#   center: [x, y]      # middle of the frame',
+  '#   height: 1400        # source pixels; width follows the reel aspect',
+  '#   rotate: 0           # degrees the photograph is turned clockwise under the frame',
+  '',
+  '# focus:',
+  '#   mode: point         # auto uses the eyes of the largest face, else the sharpest central region',
+  '#   point: [x, y]       # this detail sits at the reel window',
+  '',
+  '# budget:',
+  '#   near: 16            # nearest important detail',
+  '#   far: -12            # far background',
+  '#   near_point: [x, y]  # pin the nearest important detail instead of using a percentile',
+  '',
+  '# corrections:          # depth edits, applied in order',
+  '#   - region: {box: [x0, y0, x1, y1]}     # or ellipse: [cx, cy, rx, ry], polygon: [[x, y], ...]',
+  '#     op: flatten                          # flatten | offset | scale | plane | set',
+  '#     feather: 20',
+];
+// A new scene.yaml, the same text as scene_text in vmreel/cli.py.
+function sceneText(title, slot, header) {
+  const fill = {header: words(header || title || 'Untitled'), title: scalar(title), slot: String(Math.trunc(slot))};
+  return SCENE_TEMPLATE.map(line => line.replace(/^(# |title: |slot: )\{(header|title|slot)\}$/, (_, lead, key) => lead + fill[key]).trimEnd()).join('\n') + '\n';
+}
+const reelText = (name, title) => `# ${title}\n`
+  + '# Scenes by slot; a reel holds 7 pairs. The framing tool rewrites the `scenes` list.\n'
+  + '# `defaults` apply to every scene and override its scene.yaml: set the shared depth budget there.\n'
+  + `name: ${name}\ntitle: ${scalar(title)}\nscenes: []\n`;
+
+/* ---- Files: a folder as a list of paths. The page has two more kinds, a real folder and browser storage. ---- */
+
+class MemoryFiles {
+  constructor(label) { this.label = label; this.map = new Map(); }
+  async list(dir) {
+    const under = dir ? dir + '/' : '', seen = new Map();
+    for (const path of this.map.keys()) {
+      if (!path.startsWith(under)) continue;
+      const rest = path.slice(under.length), cut = rest.indexOf('/');
+      seen.set(cut < 0 ? rest : rest.slice(0, cut), cut < 0 ? 'file' : 'dir');
+    }
+    return [...seen].map(([name, kind]) => ({name, kind}));
+  }
+  async blob(path) { const data = this.map.get(path); return data === undefined ? null : typeof data === 'string' ? new Blob([data]) : data; }
+  async text(path) { const data = this.map.get(path); return data === undefined ? null : typeof data === 'string' ? data : data.text(); }
+  async write(path, data) { this.map.set(path, data); }
+  async removeDir(dir) { for (const path of [...this.map.keys()]) if (path.startsWith(dir + '/')) this.map.delete(path); }
+  entries() { return [...this.map].map(([path, data]) => ({path, data})); }
+}
+
+/* ---- The folder: scenes and reels, read from the files on every request ---- */
+
+const stem = name => { const dot = name.lastIndexOf('.'); return dot > 0 ? name.slice(0, dot) : name; };
+const suffix = name => { const dot = name.lastIndexOf('.'); return dot > 0 ? name.slice(dot) : ''; };
+const firstFree = (base, taken) => { for (let i = 1; ; i++) { const name = i === 1 ? base : `${base}-${i}`; if (!taken.has(name)) return name; } };
+async function sameBytes(a, b) {
+  for (let at = 0; at < a.size; at += 1 << 24) {
+    const [x, y] = await Promise.all([a, b].map(async file => new Uint8Array(await file.slice(at, at + (1 << 24)).arrayBuffer())));
+    if (x.length !== y.length || x.some((byte, i) => byte !== y[i])) return false;
+  }
+  return true;
+}
+
+class Workspace {
+  // `picture(file, path)` gives {width, height, ...} of a photograph, upright, or throws when it cannot
+  // be shown. `path` is where the folder holds the file, and is absent for one not yet in it.
+  constructor(files, picture) { this.files = files; this.picture = picture; }
+
+  async state() {
+    const scenes = [], problems = [];
+    for (const name of await this.sceneNames()) {
+      try { scenes.push(await this.scene(name)); }
+      catch (error) { problems.push(`scenes/${name}: ${error.message}`); }  // one unreadable folder must not hide the rest
+    }
+    const reels = (await this.reels(problems)).map(reel => this.shown(reel));
+    return {root: this.files.label, output: OUTPUT, slots: SLOTS, scenes, reels, problems};
+  }
+
+  // ---- scenes ----
+  async sceneNames() {
+    return (await this.files.list('scenes')).filter(e => e.kind === 'dir' && NAME.test(e.name)).map(e => e.name).sort();
+  }
+  async folder(name) {
+    if (!NAME.test(name || '') || !(await this.sceneNames()).includes(name)) throw new Refused(`no scene named '${name}'`);
+    return `scenes/${name}`;
+  }
+  async config(name) {
+    const text = await this.files.text(`scenes/${name}/scene.yaml`);
+    return text === null ? {title: '', source: null, crop: {center: null, height: null, rotate: 0}} : readScene(text);
+  }
+  // The photograph of a scene folder: the one scene.yaml names, else source.*, else the first picture.
+  async source(name, named) {
+    const folder = `scenes/${name}`;
+    let pick = named;
+    if (!pick) {
+      const found = (await this.files.list(folder)).filter(e => e.kind === 'file' && SUFFIXES.includes(suffix(e.name).toLowerCase())).map(e => e.name).sort();
+      pick = found.find(file => stem(file).toLowerCase() === 'source') || found[0];
+    }
+    const path = `${folder}/${pick}`, file = pick ? await this.files.blob(path) : null;
+    if (!file) throw new Error(`No source photograph in ${folder}`);
+    return {file, path};
+  }
+  async scene(name) {
+    const folder = await this.folder(name), cfg = await this.config(name), {file, path} = await this.source(name, cfg.source);
+    const picture = await this.picture(file, path);
+    const rendered = (await this.files.list(`${folder}/out`)).some(e => e.name.endsWith('-L.png'));
+    return {name, path: folder, title: cfg.title, crop: cfg.crop, rendered, ...picture};
+  }
+  // Copy a photograph into a new scene folder. Gives its name, and new: false if it was here already.
+  async addPhoto(file) {
+    const filename = String(file.name).split(/[\\/]/).pop(), kind = suffix(filename).toLowerCase();
+    if (!SUFFIXES.includes(kind)) throw new Refused(`${filename}: not a photograph format the pipeline reads (${SUFFIXES.join(', ')})`);
+    for (const name of await this.sceneNames()) {
+      let held;
+      try { held = (await this.source(name, (await this.config(name)).source)).file; } catch (error) { continue; }
+      if (held.size === file.size && await sameBytes(held, file)) return {name, new: false};
+    }
+    try { await this.picture(file); }
+    catch (error) { throw new Refused(`${filename} could not be read as a photograph: ${error.message}`); }
+    const name = firstFree(slug(stem(filename)) || 'photo', new Set((await this.files.list('scenes')).map(e => e.name)));
+    try {
+      await this.files.write(`scenes/${name}/source${kind}`, file);
+      await this.files.write(`scenes/${name}/scene.yaml`, sceneText(null, 1, filename));
+    } catch (error) {
+      await this.files.removeDir(`scenes/${name}`).catch(() => {});  // the folder made a moment ago; nothing else is in it
+      throw new Refused(`${filename} could not be kept: ${error.message}`);
+    }
+    return {name, new: true};
+  }
+  async updateScene(name, {crop, title} = {}) {
+    const path = `${await this.folder(name)}/scene.yaml`;
+    let text = await this.files.text(path) ?? sceneText(null, 1, name);
+    if (title !== null && title !== undefined) text = setValue(text, 'title', words(title) || null);
+    if (crop !== null && crop !== undefined) text = setCrop(text, crop);
+    await this.files.write(path, text);
+  }
+  // Delete a scene folder. Refused while a reel lists the scene.
+  async removeScene(name) {
+    const folder = await this.folder(name), held = (await this.reels()).find(reel => reel.entries.some(e => e.name === name));
+    if (held) throw new Refused(`${folder} is in reel ${held.name}; take it out of the reel first`);
+    await this.files.removeDir(folder);
+  }
+
+  // ---- reels ----
+  // Every reel file, with each entry resolved to a slot and, where it is one of ours, a scene name.
+  async reels(problems = []) {
+    const scenes = new Set(await this.sceneNames()), out = [];
+    const listed = (await this.files.list('reels')).filter(e => e.kind === 'file' && e.name.endsWith('.yaml')).map(e => e.name).sort();
+    for (const file of listed) {
+      const path = `reels/${file}`, name = file.slice(0, -5);
+      let reel;
+      try { reel = readReel(await this.files.text(path), name); }
+      catch (error) {
+        if (!(error instanceof Unread)) throw error;
+        problems.push(`${path}: ${error.message}`);
+        continue;
+      }
+      out.push({name, title: reel.title, path, entries: reel.entries.map(data => {
+        const ours = /^(?:\.\/)*scenes\/([^/]+)\/*$/.exec(String(data.scene ?? ''));
+        return {data, name: ours && scenes.has(ours[1]) ? ours[1] : null};
+      })});
+    }
+    return out;
+  }
+  shown(reel) {
+    const slots = Array(SLOTS).fill(null);
+    let extra = 0;
+    for (const entry of reel.entries) {
+      const slot = entry.data.slot;
+      if (Number.isInteger(slot) && slot >= 1 && slot <= SLOTS && slots[slot - 1] === null) slots[slot - 1] = {scene: entry.name, path: String(entry.data.scene ?? '')};
+      else extra++;
+    }
+    return {name: reel.name, title: reel.title, path: reel.path, slots, extra};
+  }
+  async addReel(title) {
+    title = words(title);
+    const base = slug(title);
+    if (!base) throw new Refused('a reel needs a name');
+    const taken = new Set((await this.files.list('reels')).map(e => e.kind === 'dir' ? e.name : e.name.endsWith('.yaml') ? e.name.slice(0, -5) : ''));
+    const name = firstFree(base, taken);
+    await this.files.write(`reels/${name}.yaml`, reelText(name, title));
+    return name;
+  }
+  async renameReel(name, title) {
+    title = words(title);
+    if (!title) throw new Refused('a reel needs a name');
+    const reel = (await this.reels()).find(r => r.name === name);
+    if (!reel) throw new Refused(`no reel named '${name}'`);
+    await this.files.write(reel.path, setValue(await this.files.text(reel.path), 'title', title, ['name']));
+  }
+  // Put a scene into a slot of a reel, or back among the loose photographs when `reel` is null. A scene
+  // sits in one slot at a time. Dropped on a taken slot it trades places with the scene there; coming
+  // from the loose photographs it sends that scene back to them.
+  async place(scene, reel, slot) {
+    await this.folder(scene);
+    const reels = await this.reels(), target = reel == null ? null : reels.find(r => r.name === reel);
+    if (reel != null) {
+      if (!target) throw new Refused(`no reel named '${reel}'`);
+      if (!Number.isInteger(slot) || slot < 1 || slot > SLOTS) throw new Refused(`a reel has slots 1 to ${SLOTS}`);
+    }
+    const from = reels.find(r => r.entries.some(e => e.name === scene));
+    const moved = from ? from.entries.find(e => e.name === scene) : {data: {scene: `scenes/${scene}`}, name: scene};
+    const changed = new Set();
+    for (const r of reels) {
+      if (!r.entries.some(e => e.name === scene)) continue;
+      r.entries = r.entries.filter(e => e.name !== scene);
+      changed.add(r);
+    }
+    const renumber = [];
+    if (target) {
+      const there = target.entries.find(e => e.data.slot === slot);
+      if (there) {
+        target.entries.splice(target.entries.indexOf(there), 1);
+        if (from) {  // trade places
+          there.data.slot = moved.data.slot;
+          from.entries.push(there);
+          renumber.push(there);
+        } else if (there.name === null) throw new Refused(`slot ${slot} of ${reel} holds ${there.data.scene}, which is not in scenes/`);
+      }
+      moved.data.slot = slot;
+      target.entries.push(moved);
+      renumber.push(moved);
+      changed.add(target);
+    }
+    for (const r of changed) await this.files.write(r.path, setScenes(await this.files.text(r.path), r.entries.map(e => e.data)));
+    for (const entry of renumber) {  // a scene run by itself names its pair by the slot it sits in
+      if (!entry.name) continue;
+      const path = `scenes/${entry.name}/scene.yaml`, text = await this.files.text(path) ?? sceneText(null, 1, entry.name);
+      await this.files.write(path, setValue(text, 'slot', entry.data.slot, ['title']));
+    }
+  }
+}
+
+/* ---- A .zip of whole files, stored as they are: photographs are compressed already ---- */
+
+const CRC = Uint32Array.from({length: 256}, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xedb88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+async function zip(entries, now = new Date()) {
+  const encoder = new TextEncoder(), parts = [], central = [];
+  const time = (now.getHours() << 11) | (now.getMinutes() << 5) | (now.getSeconds() >> 1);
+  const date = (Math.max(0, now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+  let offset = 0;
+  if (entries.length > 65535) throw new Refused('more than 65535 files: a .zip made here cannot hold them');
+  for (const {path, data} of entries) {
+    const name = encoder.encode(path), blob = typeof data === 'string' ? new Blob([data]) : data;
+    let crc = -1;
+    for (let at = 0; at < blob.size; at += 1 << 24) {
+      const bytes = new Uint8Array(await blob.slice(at, at + (1 << 24)).arrayBuffer());
+      for (let i = 0; i < bytes.length; i++) crc = CRC[(crc ^ bytes[i]) & 255] ^ (crc >>> 8);
+    }
+    crc = ~crc >>> 0;
+    if (offset + blob.size > 0xfff00000) throw new Refused('more than 4 GB: a .zip made here cannot hold it');
+    const fields = view => {  // the part a file's own header and its line in the directory share
+      view.setUint16(0, 20, true); view.setUint16(2, 0x0800, true);  // version 2.0, names in UTF-8, stored
+      view.setUint16(6, time, true); view.setUint16(8, date, true);
+      view.setUint32(10, crc, true); view.setUint32(14, blob.size, true); view.setUint32(18, blob.size, true); view.setUint16(22, name.length, true);
+    };
+    const local = new DataView(new ArrayBuffer(30)), listed = new DataView(new ArrayBuffer(46));
+    local.setUint32(0, 0x04034b50, true); fields(new DataView(local.buffer, 4));
+    listed.setUint32(0, 0x02014b50, true); listed.setUint16(4, 20, true); fields(new DataView(listed.buffer, 6)); listed.setUint32(42, offset, true);
+    parts.push(local, name, blob);
+    central.push(listed, name);
+    offset += 30 + name.length + blob.size;
+  }
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, entries.length, true); end.setUint16(10, entries.length, true);
+  end.setUint32(12, central.reduce((sum, part) => sum + part.byteLength, 0), true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, end], {type: 'application/zip'});
+}
+
+return {SLOTS, OUTPUT, SUFFIXES, Refused, Unread, topValues, readScene, readReel, scalar, inline, setValue, cleanCrop, setCrop, setScenes, slug, sceneText, reelText, MemoryFiles, Workspace, zip};
+})();
+</script>
+
+<script>
+'use strict';
+(() => {
+const $ = id => document.getElementById(id);
+const stage = $('stage'), photo = $('photo'), box = $('box'), shield = $('shield'), bleed = $('bleed'), pivot = $('pivot'), print = $('print');
+const HOSTED = JSON.parse($('frame-host').textContent) === true;  // `vmreel frame` serves the page and keeps the folder
+const TYPE = 'application/x-vmreel-scene';
+const HANDLES = [[0, 0], [.5, 0], [1, 0], [1, .5], [1, 1], [.5, 1], [0, 1], [0, .5]];
+const WINDOW_MM = [11.75, 10.5], PRINTER_DPI = 1200, PREVIEW_SIDE = 2400, THUMB_SIDE = 360;
+const ROTATE = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M5 15a7.5 7.5 0 0 1 14 0M2.5 11.5 5 15.5l4-2M21.5 11.5 19 15.5l-4-2' fill='none' stroke='%23000' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'/%3E%3Cpath d='M5 15a7.5 7.5 0 0 1 14 0M2.5 11.5 5 15.5l4-2M21.5 11.5 19 15.5l-4-2' fill='none' stroke='%23fff' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") 12 12, crosshair`;
+
+let OUT = {w: 1255, h: 1130, vw: 1175, vh: 1050}, SLOTS = 7;
+const state = {scenes: [], reels: [], problems: [], sel: null, mask: 'dim', show: 'photo', root: '', prefix: ''};
+const views = new Map();    // framings changed here, by scene name: {cx, cy, h, rot} in photo pixels and degrees
+const undo = new Map();     // earlier framings, by scene name
+const G = {};               // the viewfinder on screen, and the photograph's placement under it
+let drag = null, dragging = null, saving = null, pending = null;
+
+const rad = d => d * Math.PI / 180;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const scene = name => state.scenes.find(s => s.name === name);
+const current = () => scene(state.sel);
+const tidy = (v, places) => String(+v.toFixed(places));
+const spin = d => { d = ((d + 180) % 360 + 360) % 360 - 180; return d === -180 ? 180 : d; };
+
+/* ---- Framing: which part of the photograph the frame holds ---- */
+
+// The largest frame that stays inside the photograph when it is turned by `rot`.
+function fill(s, rot) {
+  const a = OUT.w / OUT.h, c = Math.abs(Math.cos(rad(rot))), n = Math.abs(Math.sin(rad(rot)));
+  return {cx: s.width / 2, cy: s.height / 2, h: Math.min(s.width / (a * c + n), s.height / (a * n + c)), rot};
+}
+function viewOf(s) {
+  if (views.has(s.name)) return views.get(s.name);
+  const rot = +s.crop.rotate || 0, base = fill(s, 90 * Math.round(rot / 90));
+  return {cx: s.crop.center ? +s.crop.center[0] : base.cx, cy: s.crop.center ? +s.crop.center[1] : base.cy, h: +s.crop.height || base.h, rot};
+}
+function limit(s, v) {
+  v.h = Math.min(Math.max(v.h, OUT.h / 8), 6 * Math.max(s.width, s.height));
+  v.rot = spin(v.rot);
+  return v;
+}
+// Change the framing of the picture in the viewfinder, remember the one before, and save.
+function change(fn, keep) {
+  const s = current();
+  if (!s) return;
+  const before = {...viewOf(s)}, v = limit(s, fn({...before}) || before);
+  if (['cx', 'cy', 'h', 'rot'].every(k => Math.abs(v[k] - before[k]) < 1e-9)) return;
+  if (keep !== false) remember(s, before);
+  views.set(s.name, v);
+  draw();
+  refitSoon();
+  save(s);
+}
+function remember(s, v) {
+  const list = undo.get(s.name) || [];
+  list.push(v);
+  if (list.length > 200) list.shift();
+  undo.set(s.name, list);
+}
+function stepBack() {
+  const s = current(), list = s && undo.get(s.name);
+  if (!list || !list.length) return;
+  views.set(s.name, list.pop());
+  refit();
+  save(s);
+}
+
+/* ---- Where the work is kept: every change is written to the folder at once ---- */
+
+// `vmreel frame` behind the page: each change goes to the tool, which writes the folder.
+async function post(path, body) {
+  const res = await fetch(path, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const data = await res.json().catch(() => ({error: `The tool answered ${res.status}.`}));
+  if (!res.ok) throw new Error(data.error || `The tool answered ${res.status}.`);
+  return data;
+}
+const tool = {
+  kind: 'tool',
+  state: async () => (await fetch('api/state')).json(),
+  async add(file) {
+    const res = await fetch(`api/photos?name=${encodeURIComponent(file.name)}&modified=${Math.round(file.lastModified || 0)}`, {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error);
+    return data;
+  },
+  scene: body => post('api/scene', body), remove: body => post('api/remove', body),
+  place: body => post('api/place', body), reel: body => post('api/reel', body),
+};
+
+// No tool behind the page: the page keeps the same folder itself, on disk or in the browser's storage.
+function keptIn(files) {
+  const space = new VMFolder.Workspace(files, picture);
+  let last = Promise.resolve();
+  const inTurn = fn => { const run = last.then(fn); last = run.catch(() => {}); return run; };  // one change at a time
+  const after = fn => body => inTurn(async () => { await fn(body); return space.state(); });
+  return {
+    kind: files.onDisk ? 'folder' : 'browser', files,
+    state: () => inTurn(() => space.state()),
+    add: file => inTurn(() => space.addPhoto(file)),
+    scene: after(b => space.updateScene(b.name, b)),
+    remove: after(b => space.removeScene(b.name)),
+    place: after(b => space.place(b.scene, b.reel, b.slot)),
+    reel: after(b => b.name ? space.renameReel(b.name, b.title) : space.addReel(b.title)),
+  };
+}
+let store = HOSTED ? tool : null;
+
+// A photograph read by the page itself: its size, upright, and two smaller copies to draw with.
+const pictures = new Map();
+async function picture(file, path) {
+  const key = path && `${path}|${file.size}|${file.lastModified || 0}`;
+  if (key && pictures.has(key)) return pictures.get(key);
+  const url = URL.createObjectURL(file), img = new Image();
+  try {
+    img.src = url;
+    try { await img.decode(); }
+    catch (error) {
+      const kind = String(file.name || path || '').split('.').pop().toUpperCase();
+      throw new Error(`this browser cannot show ${kind} photographs${/^HEI[CF]$/.test(kind) ? '. Safari can, and so can uv run vmreel frame' : ''}`);
+    }
+    const width = img.naturalWidth, height = img.naturalHeight, out = {width, height, version: key};
+    if (!key) return out;  // a photograph not yet in the folder: only whether it can be shown
+    for (const [field, side, quality] of [['preview', PREVIEW_SIDE, 0.88], ['thumb', THUMB_SIDE, 0.82]]) {
+      const k = Math.min(1, side / Math.max(width, height)), canvas = document.createElement('canvas');
+      canvas.width = Math.max(1, Math.round(width * k)); canvas.height = Math.max(1, Math.round(height * k));
+      const ctx = canvas.getContext('2d');
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const small = await new Promise(done => canvas.toBlob(done, 'image/jpeg', quality));
+      if (!small) throw new Error('the browser could not draw it');
+      out[field] = URL.createObjectURL(small);
+    }
+    pictures.set(key, out);
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
+
+// The browser's own storage for this page: the files of the folder, and the folder on disk used last.
+const kept = (() => {
+  let opening;
+  const open = () => opening || (opening = new Promise((resolve, reject) => {
+    const request = indexedDB.open('vmreel-framing', 1);
+    request.onupgradeneeded = () => { request.result.createObjectStore('files'); request.result.createObjectStore('notes'); };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = request.onblocked = () => reject(request.error || new Error('the browser storage did not open'));
+  }));
+  const run = async (name, mode, fn) => {
+    const db = await open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(name, mode), got = fn(tx.objectStore(name));
+      tx.oncomplete = () => resolve(got());
+      tx.onerror = tx.onabort = () => reject(tx.error || new Error('the browser storage refused the change'));
+    });
+  };
+  return {
+    get: (name, key) => run(name, 'readonly', s => { const r = s.get(key); return () => r.result; }),
+    put: (name, key, value) => run(name, 'readwrite', s => { s.put(value, key); return () => undefined; }),
+    del: (name, keys) => run(name, 'readwrite', s => { for (const key of keys) s.delete(key); return () => undefined; }),
+    all: name => run(name, 'readonly', s => { const k = s.getAllKeys(), v = s.getAll(); return () => k.result.map((key, i) => [key, v.result[i]]); }),
+    clear: name => run(name, 'readwrite', s => { s.clear(); return () => undefined; }),
+  };
+})();
+class BrowserFiles extends VMFolder.MemoryFiles {
+  static async open() {
+    const files = new BrowserFiles('this browser');
+    try { await files.reload(); files.lasting = true; }
+    catch (error) { files.lasting = false; files.reload = null; }  // a private window, or storage turned off: kept until the tab closes
+    if (files.lasting && navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    return files;
+  }
+  async reload() { this.map = new Map(await kept.all('files')); }
+  async write(path, data) { if (this.lasting) await kept.put('files', path, data); await super.write(path, data); }
+  async removeDir(dir) {
+    if (this.lasting) await kept.del('files', [...this.map.keys()].filter(path => path.startsWith(dir + '/')));
+    await super.removeDir(dir);
+  }
+  async clear() { if (this.lasting) await kept.clear('files'); this.map.clear(); }
+}
+// A folder on this computer that the person opened for the page (Chrome, Edge).
+const absent = error => error && (error.name === 'NotFoundError' || error.name === 'TypeMismatchError');
+class DiskFiles {
+  constructor(root) { this.root = root; this.label = root.name; this.onDisk = true; }
+  async dir(path, create) {
+    let at = this.root;
+    for (const part of path.split('/').filter(Boolean)) at = await at.getDirectoryHandle(part, {create});
+    return at;
+  }
+  async list(path) {
+    try {
+      const out = [];
+      for await (const [name, handle] of (await this.dir(path, false)).entries()) out.push({name, kind: handle.kind === 'directory' ? 'dir' : 'file'});
+      return out;
+    } catch (error) { if (absent(error)) return []; throw error; }
+  }
+  async blob(path) {
+    const parts = path.split('/'), name = parts.pop();
+    try { return await (await (await this.dir(parts.join('/'), false)).getFileHandle(name)).getFile(); }
+    catch (error) { if (absent(error)) return null; throw error; }
+  }
+  async text(path) { const file = await this.blob(path); return file && file.text(); }
+  async write(path, data) {
+    const parts = path.split('/'), name = parts.pop();
+    const stream = await (await (await this.dir(parts.join('/'), true)).getFileHandle(name, {create: true})).createWritable();
+    await stream.write(data);
+    await stream.close();
+  }
+  async removeDir(path) {
+    const parts = path.split('/'), name = parts.pop();
+    await (await this.dir(parts.join('/'), false)).removeEntry(name, {recursive: true});
+  }
+}
+
+async function act(op, body) {
+  try { await flush(); adopt(await store[op](body)); return true; }
+  catch (error) { toast(error.message, true); return false; }
+}
+function save(s) {
+  pending = s.name;
+  note('Saving…', true);
+  clearTimeout(saving);
+  saving = setTimeout(flush, 350);
+}
+async function flush() {
+  clearTimeout(saving);
+  const name = pending, s = scene(name);
+  pending = null;
+  if (!s) return;
+  const v = viewOf(s);
+  try {
+    const data = await store.scene({name, crop: {center: [v.cx, v.cy], height: v.h, rotate: v.rot}});
+    const fresh = data.scenes.find(x => x.name === name);
+    if (fresh) s.crop = fresh.crop;
+    if (!pending) note(`Saved to ${s.path}/scene.yaml`);
+  } catch (error) { toast(error.message, true); note('Not saved', true); }
+}
+function adopt(data) {
+  OUT = {w: data.output.size[0], h: data.output.size[1], vw: data.output.visible[0], vh: data.output.visible[1]};
+  SLOTS = data.slots;
+  for (const s of data.scenes) {
+    if (s.preview) continue;  // from the tool: its own smaller copies, by address
+    s.preview = `photo/${encodeURIComponent(s.name)}/preview.jpg?v=${s.version}`;
+    s.thumb = `photo/${encodeURIComponent(s.name)}/thumb.jpg?v=${s.version}`;
+  }
+  Object.assign(state, {scenes: data.scenes, reels: data.reels, root: data.root, prefix: data.prefix || ''});
+  for (const name of [...views.keys()]) if (!scene(name)) { views.delete(name); undo.delete(name); }
+  state.problems = data.problems;
+  for (const name of [...views.keys()]) if (name !== state.sel && name !== pending) views.delete(name);  // follow the files
+  if (!current()) state.sel = (loose()[0] || state.scenes[0] || {}).name || null;
+  render();
+  if (!drag) refit(true);
+}
+function note(text, busy) { $('saved').textContent = text; $('saved').classList.toggle('busy', !!busy); }
+let toastTimer;
+function toast(text, bad) {
+  const t = $('toast');
+  t.textContent = text; t.classList.toggle('bad', !!bad); t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, bad ? 9000 : 3500);
+}
+
+/* ---- Tiles: a photograph as framed, in the shape of the reel window ---- */
+
+function chipStyle(s) {
+  const v = viewOf(s), across = v.h * OUT.vw / OUT.h, ox = v.cx / s.width * 100, oy = v.cy / s.height * 100;
+  return `width:${s.width / across * 100}%;transform-origin:${ox}% ${oy}%;transform:translate(${-ox}%,${-oy}%) rotate(${v.rot}deg)`;
+}
+function tile(s) {
+  const el = document.createElement('div');  // not a button: Firefox starts no drag from one
+  el.className = 'tile' + (s.name === state.sel ? ' on' : ''); el.draggable = true; el.dataset.scene = s.name;
+  el.tabIndex = 0; el.setAttribute('role', 'button'); el.setAttribute('aria-pressed', String(s.name === state.sel));
+  el.title = s.title || s.name;
+  el.setAttribute('aria-label', `${s.title || s.name}: show in the viewfinder`);
+  el.innerHTML = `<span class="chip"><img alt="" draggable="false" src="${esc(s.thumb)}" style="${chipStyle(s)}"></span><span class="cap">${esc(s.title || s.name)}</span>`;
+  return el;
+}
+function syncTile(s) {
+  for (const img of document.querySelectorAll(`.tile[data-scene="${CSS.escape(s.name)}"] img`)) img.style.cssText = chipStyle(s);
+}
+const loose = () => {
+  const placed = new Set(state.reels.flatMap(r => r.slots.filter(Boolean).map(x => x.scene)));
+  return state.scenes.filter(s => !placed.has(s.name));
+};
+const placeOf = name => {
+  for (const reel of state.reels) { const i = reel.slots.findIndex(x => x && x.scene === name); if (i >= 0) return {reel: reel.name, slot: i + 1}; }
+  return null;
+};
+
+function render() {
+  const free = loose(), list = $('loose');
+  list.replaceChildren(...free.map(tile));
+  if (!free.length) list.innerHTML = `<p>${state.scenes.length ? 'Every photograph is in a reel.' : 'Photographs you add wait here until they go into a reel.'}</p>`;
+  for (const problem of state.problems) list.insertAdjacentHTML('beforeend', `<p>Skipped: ${esc(problem)}</p>`);
+  $('loose-count').textContent = free.length ? `${free.length} loose` : '';
+
+  const reels = $('reel-list');
+  reels.replaceChildren(...state.reels.map(reel => {
+    const el = document.createElement('div');
+    el.className = 'reel'; el.dataset.reel = reel.name;
+    const filled = reel.slots.filter(Boolean).length;
+    el.innerHTML = `<div class="reel-head"><input class="reel-title" type="text" maxlength="60" value="${esc(reel.title)}" aria-label="Name of reel ${esc(reel.name)}"><span>${filled} of ${SLOTS} · ${esc(reel.path)}${reel.extra ? ` · ${reel.extra} more in the file` : ''}</span></div><ol class="slots"></ol>`;
+    const slots = el.querySelector('.slots');
+    reel.slots.forEach((held, i) => {
+      const li = document.createElement('li');
+      li.className = 'slot'; li.dataset.reel = reel.name; li.dataset.slot = i + 1;
+      const s = held && scene(held.scene);
+      if (s) { li.innerHTML = `<span class="n">${i + 1}</span>`; li.append(tile(s)); }
+      else if (held) li.innerHTML = `<span class="n">${i + 1}</span><span class="ghost" title="Not a folder in scenes/">${esc(held.path)}</span>`;
+      else li.innerHTML = `<span class="hole">${i + 1}</span>`;
+      slots.append(li);
+    });
+    return el;
+  }));
+  if (!state.reels.length) reels.innerHTML = '<p class="none">No reel yet. Name one above, then drag seven photographs into its slots.</p>';
+  panel();
+  draw();
+}
+
+/* ---- The panel: the picture in the viewfinder, in numbers ---- */
+
+function panel() {
+  const s = current();
+  $('panel').hidden = !s;
+  for (const id of ['photo', 'shield', 'bleed', 'box', 'pivot', 'hud']) $(id).hidden = !s;
+  $('empty').hidden = !!s || state.scenes.length > 0;
+  if (!s) { print.hidden = true; return; }
+  if (document.activeElement !== $('title')) $('title').value = s.title;
+  $('file').innerHTML = `<code>${esc(s.path)}</code> · ${s.width} × ${s.height} px`;
+  const at = placeOf(s.name), reelSel = $('p-reel'), slotSel = $('p-slot');
+  reelSel.innerHTML = '<option value="">Not in a reel</option>' + state.reels.map(r => `<option value="${esc(r.name)}"${at && at.reel === r.name ? ' selected' : ''}>${esc(r.title)}</option>`).join('');
+  const reel = at && state.reels.find(r => r.name === at.reel);
+  slotSel.disabled = !reel;
+  slotSel.innerHTML = reel ? reel.slots.map((held, i) => {
+    const who = held && held.scene !== s.name ? ` · ${(scene(held.scene) || {}).title || held.scene || held.path}` : '';
+    return `<option value="${i + 1}"${at.slot === i + 1 ? ' selected' : ''}>${i + 1}${esc(who)}</option>`;
+  }).join('') : '<option>–</option>';
+  $('remove').hidden = !!at;
+  for (const b of document.querySelectorAll('[data-mask]')) b.setAttribute('aria-pressed', String(b.dataset.mask === state.mask));
+  for (const b of document.querySelectorAll('[data-show]')) b.setAttribute('aria-pressed', String(b.dataset.show === state.show));
+  stage.classList.toggle('hide', state.mask === 'hide');
+}
+function readout(s, v) {
+  const set = (id, text) => { if (document.activeElement !== $(id)) $(id).value = text; };
+  set('f-scale', tidy(100 * OUT.h / v.h, 1));
+  set('f-rot', tidy(v.rot, 2));
+  set('f-x', tidy(v.cx, 0));
+  set('f-y', tidy(v.cy, 0));
+  set('f-tilt', tidy(v.rot - 90 * Math.round(v.rot / 90), 1));
+  $('undo').disabled = !(undo.get(s.name) || []).length;
+  const per = v.h / OUT.h;
+  $('res').textContent = per >= 1
+    ? `${tidy(per, 2)} photo pixels for each of the reel picture's ${OUT.w} × ${OUT.h}.`
+    : `Enlarged ${tidy(1 / per, 2)}×: ${tidy(per, 2)} photo pixels for each reel pixel, softer than the reel picture can hold.`;
+  $('res').classList.toggle('warn', per < 1);
+  // The frame's corners, in photo pixels.
+  const c = Math.cos(rad(v.rot)), n = Math.sin(rad(v.rot)), hw = v.h * OUT.w / OUT.h / 2, hh = v.h / 2;
+  $('past').hidden = [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh]].every(([x, y]) => {
+    const px = v.cx + c * x + n * y, py = v.cy - n * x + c * y;
+    return px >= -0.5 && py >= -0.5 && px <= s.width + 0.5 && py <= s.height + 0.5;
+  });
+}
+
+/* ---- The viewfinder ---- */
+
+const fullFrame = () => Math.max(120, Math.min(0.62 * G.sw, 0.74 * G.sh * OUT.w / OUT.h));
+function layout() {
+  const r = stage.getBoundingClientRect();
+  G.sw = r.width; G.sh = r.height;
+  G.fw = fullFrame() * (G.zoom || 1);
+  G.fh = G.fw * OUT.h / OUT.w;
+  G.fx = G.sw / 2; G.fy = G.sh / 2 - 8;
+  G.ww = G.fw * OUT.vw / OUT.w; G.wh = G.fh * OUT.vh / OUT.h;
+  const put = (el, w, h) => Object.assign(el.style, {left: G.fx - w / 2 + 'px', top: G.fy - h / 2 + 'px', width: w + 'px', height: h + 'px'});
+  put(shield, G.ww, G.wh); put(print, G.ww, G.wh); put(bleed, G.fw, G.fh);
+  pivot.style.left = G.fx + 'px'; pivot.style.top = G.fy + 'px';
+}
+function draw() {
+  const s = current();
+  if (!s || !G.sw) return;
+  const v = viewOf(s), k = G.fh / v.h, cos = Math.cos(rad(v.rot)), sin = Math.sin(rad(v.rot));
+  const e = G.fx - k * (cos * v.cx - sin * v.cy), f = G.fy - k * (sin * v.cx + cos * v.cy);
+  const ps = Math.min(1, PREVIEW_SIDE / Math.max(s.width, s.height)), m = k / ps;
+  Object.assign(G, {k, cos, sin, e, f, m, pw: s.width * ps, ph: s.height * ps});
+  const src = s.preview;
+  if (photo.dataset.src !== src) { photo.dataset.src = src; photo.style.visibility = 'hidden'; photo.src = src; }
+  photo.style.width = G.pw + 'px'; photo.style.height = G.ph + 'px';
+  photo.style.transform = `matrix(${m * cos},${m * sin},${-m * sin},${m * cos},${e},${f})`;
+  box.style.width = s.width * k + 'px'; box.style.height = s.height * k + 'px';
+  box.style.transform = `matrix(${cos},${sin},${-sin},${cos},${e},${f})`;
+  readout(s, v);
+  syncTile(s);
+  hud();
+  printed();
+}
+function hud() {
+  const lpi = +state.show;
+  $('hud').innerHTML = lpi
+    ? `<b>Laser print on transparency, ${lpi} lines per inch.</b> About ${Math.round(WINDOW_MM[0] / 25.4 * lpi)} × ${Math.round(WINDOW_MM[1] / 25.4 * lpi)} dots across the ${WINDOW_MM[0]} × ${WINDOW_MM[1]} mm window. A model: the shop's printer and film change the result.`
+    : 'Drag to move · a handle to scale · outside the photograph to rotate · <b>Shift</b> constrains · <b>Alt</b> scales about the centre · click outside the window to hide what is cut off';
+  $('print-note').textContent = lpi
+    ? 'Cyan, magenta, yellow and black screens at this ruling, on a 1200 dpi printer. The viewer enlarges the dots with the picture.'
+    : 'Photographic film holds the picture as shown. A laser-printed transparency breaks it into toner dots.';
+}
+
+// The viewfinder is drawn smaller, down to 6/10, when that keeps the photograph's handles on the stage.
+// Checked after a change, never during a drag.
+let fitting = 0, fitTimer;
+function fitTarget() {
+  const s = current();
+  if (!s || !G.sw) return 1;
+  const v = viewOf(s), k = fullFrame() * OUT.h / OUT.w / v.h, c = Math.cos(rad(v.rot)), n = Math.sin(rad(v.rot));
+  let x = 1, y = 1;
+  for (const [px, py] of [[0, 0], [s.width, 0], [s.width, s.height], [0, s.height]]) {
+    const dx = px - v.cx, dy = py - v.cy;
+    x = Math.max(x, Math.abs(k * (c * dx - n * dy)));
+    y = Math.max(y, Math.abs(k * (n * dx + c * dy)));
+  }
+  return Math.min(1, Math.max(0.6, Math.min((G.sw / 2 - 26) / x, (G.sh / 2 - 34) / y)));
+}
+function refit(now) {
+  cancelAnimationFrame(fitting);
+  clearTimeout(fitTimer);
+  const from = G.zoom || 1, to = fitTarget(), began = performance.now();
+  const smooth = !now && !matchMedia('(prefers-reduced-motion: reduce)').matches && Math.abs(to - from) > 0.004;
+  const step = () => {
+    const t = smooth ? Math.min(1, (performance.now() - began) / 180) : 1;
+    G.zoom = from + (to - from) * t * (2 - t);
+    layout();
+    draw();
+    if (t < 1) fitting = requestAnimationFrame(step);
+  };
+  step();
+}
+const refitSoon = () => { clearTimeout(fitTimer); fitTimer = setTimeout(refit, 260); };
+
+// Where a point of the stage falls on the photograph's box, and what a press there does.
+function locate(x, y) {
+  const s = current(), dx = x - G.e, dy = y - G.f;
+  const lx = G.cos * dx + G.sin * dy, ly = -G.sin * dx + G.cos * dy, w = s.width * G.k, h = s.height * G.k;
+  const handle = HANDLES.find(([u, v]) => Math.abs(lx - u * w) <= 10 && Math.abs(ly - v * h) <= 10);
+  if (handle) return {zone: 'scale', handle};
+  return {zone: lx >= 0 && lx <= w && ly >= 0 && ly <= h ? 'move' : 'rotate'};
+}
+const onStage = (u, v) => {
+  const s = current(), x = u * s.width * G.k, y = v * s.height * G.k;
+  return [G.e + G.cos * x - G.sin * y, G.f + G.sin * x + G.cos * y];
+};
+function cursorFor(hit) {
+  if (hit.zone === 'move') return 'move';
+  if (hit.zone === 'rotate') return ROTATE;
+  const [u, v] = hit.handle, a = Math.atan2(v - .5, u - .5) * 180 / Math.PI + viewOf(current()).rot;
+  return ['ew-resize', 'nwse-resize', 'ns-resize', 'nesw-resize'][((Math.round(a / 45) % 4) + 4) % 4];
+}
+const point = ev => { const r = stage.getBoundingClientRect(); return [ev.clientX - r.left, ev.clientY - r.top]; };
+const inWindow = (x, y) => Math.abs(x - G.fx) <= G.ww / 2 && Math.abs(y - G.fy) <= G.wh / 2;
+
+// The photo pixel under a stage point stays there while the scale changes by `by`.
+function scaleAbout(v0, ax, ay, by) {
+  const k0 = G.fh / v0.h, c = Math.cos(rad(v0.rot)), n = Math.sin(rad(v0.rot)), dx = ax - G.fx, dy = ay - G.fy;
+  const ux = c * dx + n * dy, uy = -n * dx + c * dy, k1 = k0 * by;
+  return {cx: v0.cx + ux / k0 - ux / k1, cy: v0.cy + uy / k0 - uy / k1, h: G.fh / k1, rot: v0.rot};
+}
+function moveBy(v0, dx, dy) {
+  const k = G.fh / v0.h, c = Math.cos(rad(v0.rot)), n = Math.sin(rad(v0.rot));
+  return {...v0, cx: v0.cx - (c * dx + n * dy) / k, cy: v0.cy - (-n * dx + c * dy) / k};
+}
+
+stage.addEventListener('pointerdown', ev => {
+  const s = current();
+  if (!s || ev.button !== 0 || ev.target.closest('.empty')) return;
+  cancelAnimationFrame(fitting);
+  clearTimeout(fitTimer);
+  const [x, y] = point(ev), hit = locate(x, y), v0 = {...viewOf(s)};
+  drag = {...hit, x, y, v0, moved: false, outside: !inWindow(x, y), id: ev.pointerId};
+  if (hit.zone === 'scale') {
+    const [u, v] = hit.handle;
+    drag.at = onStage(u, v); drag.far = onStage(1 - u, 1 - v);
+  }
+  stage.setPointerCapture(ev.pointerId);
+  stage.focus({preventScroll: true});
+  ev.preventDefault();
+});
+stage.addEventListener('pointermove', ev => {
+  const s = current();
+  if (!s) return;
+  const [x, y] = point(ev);
+  if (!drag) { stage.style.cursor = cursorFor(locate(x, y)); return; }
+  if (!drag.moved && Math.hypot(x - drag.x, y - drag.y) < 4) return;
+  drag.moved = true;
+  let v;
+  if (drag.zone === 'move') {
+    let dx = x - drag.x, dy = y - drag.y;
+    if (ev.shiftKey) { if (Math.abs(dx) > Math.abs(dy)) dy = 0; else dx = 0; }
+    v = moveBy(drag.v0, dx, dy);
+  } else if (drag.zone === 'rotate') {
+    const turn = (Math.atan2(y - G.fy, x - G.fx) - Math.atan2(drag.y - G.fy, drag.x - G.fx)) * 180 / Math.PI;
+    v = {...drag.v0, rot: drag.v0.rot + turn};
+    if (ev.shiftKey) v.rot = 15 * Math.round(v.rot / 15);
+  } else {
+    // The handle follows the pointer along the line from the anchor: the far handle, or the centre with Alt.
+    const [ax, ay] = ev.altKey ? [G.fx, G.fy] : drag.far, hx = drag.at[0] - ax, hy = drag.at[1] - ay;
+    const px = x - (drag.x - drag.at[0]) - ax, py = y - (drag.y - drag.at[1]) - ay;
+    const by = Math.max(0.02, (px * hx + py * hy) / (hx * hx + hy * hy || 1));
+    v = scaleAbout(drag.v0, ax, ay, by);
+  }
+  views.set(s.name, limit(s, v));
+  draw();
+});
+function release(ev, cancel) {
+  if (!drag) return;
+  const s = current(), d = drag;
+  drag = null;
+  if (stage.hasPointerCapture(d.id)) stage.releasePointerCapture(d.id);
+  if (!s) return;
+  const v = viewOf(s), same = ['cx', 'cy', 'h', 'rot'].every(key => Math.abs(v[key] - d.v0[key]) < 1e-9);
+  if (cancel || !d.moved || same) {
+    views.set(s.name, d.v0);
+    if (!cancel && !d.moved && d.outside) setMask(state.mask === 'dim' ? 'hide' : 'dim');
+    refit();
+    return;
+  }
+  remember(s, d.v0);
+  refit();
+  save(s);
+}
+stage.addEventListener('pointerup', ev => release(ev, false));
+stage.addEventListener('pointercancel', ev => release(ev, true));
+stage.addEventListener('wheel', ev => {
+  if (!current()) return;
+  ev.preventDefault();
+  const [x, y] = point(ev), by = Math.exp(-ev.deltaY * (ev.ctrlKey ? 0.012 : 0.0016));
+  change(v => scaleAbout(v, x, y, by), !wheelRun());
+}, {passive: false});
+let wheelAt = 0;
+const wheelRun = () => { const now = performance.now(), running = now - wheelAt < 400; wheelAt = now; return running; };
+// Trackpad pinch and twist in Safari.
+let gesture = null;
+stage.addEventListener('gesturestart', ev => { ev.preventDefault(); const s = current(); if (s) { gesture = {...viewOf(s)}; remember(s, gesture); } });
+stage.addEventListener('gesturechange', ev => {
+  ev.preventDefault();
+  if (!gesture) return;
+  const [x, y] = point(ev), v = scaleAbout(gesture, x, y, ev.scale);
+  change(() => ({...v, rot: gesture.rot + ev.rotation}), false);
+});
+stage.addEventListener('gestureend', ev => { ev.preventDefault(); gesture = null; });
+
+document.addEventListener('keydown', ev => {
+  const typing = /^(INPUT|SELECT|TEXTAREA)$/.test(ev.target.tagName);
+  if (ev.key === 'Escape' && drag) { release(ev, true); return; }
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'z' && !typing) { ev.preventDefault(); stepBack(); return; }
+  if (typing || ev.metaKey || ev.ctrlKey || ev.altKey || !current()) return;
+  const step = ev.shiftKey ? 10 : 1, arrows = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]};
+  if (arrows[ev.key]) { ev.preventDefault(); change(v => moveBy(v, ...arrows[ev.key])); }
+  else if (ev.key === 'm') setMask(state.mask === 'dim' ? 'hide' : 'dim');
+  else if (ev.key === 'p') setShow({photo: '230', 230: '170', 170: 'photo'}[state.show]);
+});
+
+/* ---- Laser print on transparency: four toner screens over the window ---- */
+
+const raster = document.createElement('canvas'), film = document.createElement('canvas'), screensFor = {};
+const POINTS_PER_DOT = 11;  // the film is drawn this finely, then scaled to the screen in linear light
+const INK = Uint8Array.from({length: 256}, (_, v) => {  // sRGB value to the share of light the toner must stop
+  const c = v / 255, lin = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  return Math.round(255 * (1 - lin));
+});
+const SCREEN = Uint8Array.from({length: 256}, (_, v) => {  // share of light passed, back to an sRGB value
+  const lin = v / 255;
+  return Math.round(255 * (lin <= 0.0031308 ? lin * 12.92 : 1.055 * lin ** (1 / 2.4) - 0.055));
+});
+// Black toner comes in only where all three colours run dark, as a printer's separation does:
+// light greys are built from colour dots, which show less than black ones.
+const BLACK = Uint8Array.from({length: 256}, (_, grey) => Math.round(255 * Math.max(0, (grey / 255 - 0.3) / 0.7) ** 1.6));
+// One threshold per point of the film and toner: a dot grows from each cell centre as the tone darkens.
+function screens(w, h, lpi) {
+  const key = `${w}x${h}@${lpi}`;
+  if (screensFor.key === key) return screensFor.maps;
+  const pitch = w / (WINDOW_MM[0] / 25.4 * lpi), n = w * h, maps = [];
+  for (const deg of [15, 75, 0, 45]) {  // cyan, magenta, yellow, black
+    const c = Math.cos(rad(deg)) * 2 * Math.PI / pitch, s = Math.sin(rad(deg)) * 2 * Math.PI / pitch;
+    const raw = new Uint16Array(n), count = new Uint32Array(65536), rank = new Uint8Array(65536);
+    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+      raw[i] = Math.round((0.5 - 0.25 * (Math.cos(x * c + y * s) + Math.cos(y * c - x * s))) * 65535);
+      count[raw[i]]++;
+    }
+    // Ranked, so that a tone of one half covers one half of the film.
+    for (let q = 0, seen = 0; q < 65536; q++) { rank[q] = Math.min(254, Math.floor((seen + count[q] / 2) / n * 256)); seen += count[q]; }
+    maps.push(Uint8Array.from(raw, q => rank[q]));
+  }
+  Object.assign(screensFor, {key, maps});
+  return maps;
+}
+let printQueued = false;
+function printed() {
+  if (printQueued) return;
+  printQueued = true;
+  requestAnimationFrame(() => { printQueued = false; drawPrint(); });
+}
+function drawPrint() {
+  const lpi = +state.show, s = current();
+  print.hidden = !lpi || !s;
+  if (print.hidden || !photo.complete || !photo.naturalWidth) return;
+  // The printer's raster: the window is this many of its pixels wide, and holds no finer detail.
+  const rw = Math.round(WINDOW_MM[0] / 25.4 * PRINTER_DPI), rh = Math.round(WINDOW_MM[1] / 25.4 * PRINTER_DPI), q = rw / G.ww;
+  raster.width = rw; raster.height = rh;
+  const rc = raster.getContext('2d');
+  rc.fillStyle = '#000'; rc.fillRect(0, 0, rw, rh);
+  rc.imageSmoothingQuality = 'high';
+  rc.setTransform(q * G.m * G.cos, q * G.m * G.sin, -q * G.m * G.sin, q * G.m * G.cos, q * (G.e - G.fx + G.ww / 2), q * (G.f - G.fy + G.wh / 2));
+  rc.drawImage(photo, 0, 0, G.pw, G.ph);
+  // The film: toner or none at every point. Values are light passed, not screen values.
+  const fw = Math.round(WINDOW_MM[0] / 25.4 * lpi * POINTS_PER_DOT), fh = Math.round(fw * WINDOW_MM[1] / WINDOW_MM[0]);
+  if (film.width !== fw || film.height !== fh) { film.width = fw; film.height = fh; }
+  const fc = film.getContext('2d', {willReadFrequently: true});
+  fc.imageSmoothingQuality = 'high';
+  fc.drawImage(raster, 0, 0, fw, fh);
+  const image = fc.getImageData(0, 0, fw, fh), d = image.data, [TC, TM, TY, TK] = screens(fw, fh, lpi);
+  for (let i = 0, p = 0; p < d.length; i++, p += 4) {
+    const c = INK[d[p]], m = INK[d[p + 1]], y = INK[d[p + 2]], k = BLACK[Math.min(c, m, y)], rest = 255 - k || 1;
+    const light = k > TK[i] ? 0 : 255;
+    d[p] = (c - k) * 255 > TC[i] * rest ? 0 : light;
+    d[p + 1] = (m - k) * 255 > TM[i] * rest ? 0 : light;
+    d[p + 2] = (y - k) * 255 > TY[i] * rest ? 0 : light;
+  }
+  fc.putImageData(image, 0, 0);
+  // To the screen: dots blend as light does, so the film is scaled first and encoded after.
+  const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(G.ww * dpr), h = Math.round(G.wh * dpr);
+  if (print.width !== w || print.height !== h) { print.width = w; print.height = h; }
+  const ctx = print.getContext('2d', {willReadFrequently: true});
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(film, 0, 0, w, h);
+  const shown = ctx.getImageData(0, 0, w, h), e = shown.data;
+  for (let p = 0; p < e.length; p += 4) { e[p] = SCREEN[e[p]]; e[p + 1] = SCREEN[e[p + 1]]; e[p + 2] = SCREEN[e[p + 2]]; }
+  ctx.putImageData(shown, 0, 0);
+}
+photo.addEventListener('load', () => { photo.style.visibility = ''; printed(); });
+
+/* ---- Controls ---- */
+
+function setMask(mask) { state.mask = mask; panel(); }
+function setShow(show) { state.show = show; panel(); hud(); printed(); }
+function select(name) {
+  if (state.sel === name) return;
+  flush();
+  state.sel = name;
+  render();
+  refit(true);
+}
+for (const b of document.querySelectorAll('[data-mask]')) b.onclick = () => setMask(b.dataset.mask);
+for (const b of document.querySelectorAll('[data-show]')) b.onclick = () => setShow(b.dataset.show);
+
+const typed = (id, fn) => $(id).addEventListener('change', ev => {
+  const value = parseFloat(ev.target.value);
+  if (Number.isFinite(value)) change(v => fn(v, value));
+  ev.target.blur();
+});
+typed('f-scale', (v, pct) => scaleAbout(v, G.fx, G.fy, (G.fh / (100 * OUT.h / Math.max(pct, 0.5))) / (G.fh / v.h)));
+typed('f-rot', (v, deg) => ({...v, rot: deg}));
+typed('f-x', (v, x) => ({...v, cx: x}));
+typed('f-y', (v, y) => ({...v, cy: y}));
+let tilting = false;
+$('f-tilt').addEventListener('input', ev => {
+  const tilt = parseFloat(ev.target.value);
+  change(v => ({...v, rot: 90 * Math.round(v.rot / 90) + tilt}), !tilting);
+  tilting = true;
+});
+$('f-tilt').addEventListener('change', () => { tilting = false; });
+$('cw').onclick = () => change(v => ({...v, rot: v.rot + 90}));
+$('ccw').onclick = () => change(v => ({...v, rot: v.rot - 90}));
+$('fill').onclick = () => change(v => fill(current(), v.rot));
+$('undo').onclick = stepBack;
+
+$('title').addEventListener('change', async ev => {
+  const s = current();
+  if (!s) return;
+  await act('scene', {name: s.name, title: ev.target.value});
+});
+$('p-reel').addEventListener('change', ev => {
+  const s = current(), reel = state.reels.find(r => r.name === ev.target.value);
+  if (!reel) { act('place', {scene: s.name, reel: null, slot: null}); return; }
+  const free = reel.slots.findIndex(x => !x);
+  if (free < 0) { toast(`${reel.title} is full. Drag a photograph out of it first.`, true); panel(); return; }
+  act('place', {scene: s.name, reel: reel.name, slot: free + 1});
+});
+$('p-slot').addEventListener('change', ev => {
+  const s = current(), at = placeOf(s.name);
+  if (at) act('place', {scene: s.name, reel: at.reel, slot: +ev.target.value});
+});
+$('remove').onclick = async () => {
+  const s = current();
+  if (!s) return;
+  const from = store.kind === 'folder' ? `the folder “${store.files.label}”` : 'this browser';
+  const ask = store.kind === 'tool'
+    ? `Move ${s.path} to the Trash? The folder holds this tool's copy of the photograph and its framing.`
+    : `Delete ${s.path} from ${from}? It holds this page's copy of the photograph and its framing. The file it was added from is not touched.`;
+  if (confirm(ask)) await act('remove', {name: s.name});
+};
+$('new-reel').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (await act('reel', {title: $('reel-name').value})) $('reel-name').value = '';
+});
+$('reel-list').addEventListener('change', ev => {
+  const input = ev.target.closest('.reel-title');
+  if (input) act('reel', {name: input.closest('.reel').dataset.reel, title: input.value}).then(ok => { if (!ok) render(); });
+});
+document.addEventListener('click', ev => {
+  const t = ev.target.closest('.tile');
+  if (t) select(t.dataset.scene);
+});
+document.addEventListener('keydown', ev => {
+  const t = (ev.key === 'Enter' || ev.key === ' ') && ev.target.closest('.tile');
+  if (t) { ev.preventDefault(); select(t.dataset.scene); }
+});
+/* ---- Done: what the folder holds, and the command that takes each reel on ---- */
+
+const ZIP = 'viewmaster-frames';
+function farewell(html, buttons = []) {
+  const page = document.createElement('div');
+  page.className = 'over-all';
+  page.innerHTML = html + (buttons.length ? '<div class="row"></div>' : '');
+  for (const [label, run] of buttons) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'btn'; b.textContent = label;
+    b.onclick = async () => { if (await run() !== false) page.remove(); };
+    page.lastChild.append(b);
+  }
+  document.body.append(page);
+  const first = page.querySelector('button');
+  if (first) first.focus();
+}
+$('done').onclick = async () => {
+  await flush();
+  const filled = state.reels.filter(r => r.slots.some(Boolean));
+  const next = at => filled.length ? `<p class="next">Next, the stereo pairs, made by the <a href="https://github.com/jonaraphael/view-master-reel-maker" target="_blank" rel="noopener">reel maker</a>:<br>${filled.map(r => `<code>uv run vmreel reel ${esc(at + r.path)}</code>`).join('<br>')}</p>` : '';
+  const holds = 'each photograph and its framing under <code>scenes/</code>, each reel under <code>reels/</code>';
+  if (store.kind === 'tool') {
+    try { await post('api/done', {}); } catch (error) { toast(error.message, true); return; }
+    farewell(`<h2>The framing tool has stopped</h2><p>Everything is saved in <code>${esc(state.root)}</code>: ${holds}.</p>${next(state.prefix)}<p>Open it again with <code>uv run vmreel frame</code>. You can close this tab.</p>`);
+  } else if (store.kind === 'folder') {
+    const label = store.files.label;
+    farewell(`<h2>Everything is saved in “${esc(label)}”</h2><p>The folder holds ${holds}. Open it here again to carry on.</p>${next(`path/to/${label}/`)}`, [['Back to the pictures', () => true]]);
+  } else {
+    const files = store.files, entries = files.entries().filter(e => /^(?:scenes|reels)\//.test(e.path)).map(e => ({path: `${ZIP}/${e.path}`, data: e.data}));
+    if (!entries.length) { toast('Nothing to download yet. Add a photograph first.'); return; }
+    note('Packing the folder…', true);
+    let packed;
+    try { packed = await VMFolder.zip(entries); }
+    catch (error) { toast(error.message, true); note(''); return; }
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(packed); link.download = `${ZIP}.zip`;
+    document.body.append(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    note('');
+    const forget = async () => {
+      if (!confirm('Remove every photograph, framing and reel from this browser? The downloaded folder is not touched.')) return false;
+      await files.clear();
+      await use(files);
+      return true;
+    };
+    farewell(`<h2>${ZIP}.zip is in your downloads</h2><p>Unzip it. The folder holds ${holds}.</p>${next(`path/to/${ZIP}/`)}<p>The photographs also stay in this browser, so a framing can still be changed here and downloaded again.</p>`,
+      [['Back to the pictures', () => true], ['Remove them from this browser', forget]]);
+  }
+};
+
+/* ---- Adding photographs, and dragging them into reels ---- */
+
+async function addFiles(files) {
+  let first = null, n = 0;
+  const failed = [];
+  for (const file of files) {
+    note(`Reading ${++n} of ${files.length}: ${file.name}`, true);
+    try { const added = await store.add(file); first = first || added.name; }
+    catch (error) { failed.push(error.message || `${file.name} could not be added.`); }
+  }
+  note('');
+  if (failed.length) toast(failed.join('\n'), true);
+  await refresh();
+  if (first) { state.sel = null; select(first); }
+}
+async function refresh() {
+  try {
+    if (store.files && store.files.reload) await store.files.reload();
+    adopt(await store.state());
+  } catch (error) { toast(store.kind === 'tool' ? 'The framing tool is not running. Start it with: uv run vmreel frame' : error.message, true); }
+}
+for (const id of ['add', 'add-2']) $(id).onclick = () => $('files').click();
+$('files').addEventListener('change', ev => { addFiles([...ev.target.files]); ev.target.value = ''; });
+
+const carriesFiles = ev => [...(ev.dataTransfer ? ev.dataTransfer.types : [])].includes('Files');
+const target = ev => dragging && ev.target.closest && ev.target.closest('.slot, #tray');
+const unmark = () => { for (const el of document.querySelectorAll('.over')) el.classList.remove('over'); };
+document.addEventListener('dragstart', ev => {
+  const t = ev.target.closest && ev.target.closest('.tile');
+  if (!t) return;
+  dragging = t.dataset.scene;
+  ev.dataTransfer.setData(TYPE, dragging);
+  ev.dataTransfer.effectAllowed = 'move';
+});
+document.addEventListener('dragend', () => { dragging = null; unmark(); });
+document.addEventListener('dragover', ev => {
+  if (carriesFiles(ev)) { ev.preventDefault(); $('drop').classList.add('on'); return; }
+  const t = target(ev);
+  unmark();
+  if (!t) return;
+  ev.preventDefault();
+  ev.dataTransfer.dropEffect = 'move';
+  t.classList.add('over');
+});
+document.addEventListener('dragleave', ev => { if (!ev.relatedTarget) $('drop').classList.remove('on'); });
+document.addEventListener('drop', ev => {
+  $('drop').classList.remove('on');
+  if (carriesFiles(ev)) { ev.preventDefault(); addFiles([...ev.dataTransfer.files]); return; }
+  const t = target(ev), name = dragging;
+  unmark();
+  dragging = null;
+  if (!t || !name) return;
+  ev.preventDefault();
+  if (t.id === 'tray') { if (placeOf(name)) act('place', {scene: name, reel: null, slot: null}); }
+  else act('place', {scene: name, reel: t.dataset.reel, slot: +t.dataset.slot});
+});
+
+/* ---- With no tool behind the page: a folder on this computer, or the browser's storage ---- */
+
+let remembered = null;  // the folder opened here last; the browser asks before the page may use it again
+function dress() {
+  const kind = store.kind, picks = !HOSTED && !!window.showDirectoryPicker, again = picks && remembered && kind !== 'folder';
+  for (const id of ['pick', 'pick-2']) $(id).hidden = !picks;
+  for (const id of ['again', 'again-2']) { $(id).hidden = !again; if (again) $(id).textContent = `Reopen “${remembered.name}”`; }
+  $('leave').hidden = kind !== 'folder';
+  $('done').textContent = kind === 'browser' ? 'Download folder' : 'Done';
+  $('where').textContent = kind === 'folder' ? `Folder “${store.files.label}”` : kind === 'browser' ? (store.files.lasting ? 'Kept in this browser' : 'Kept until this tab closes') : '';
+  $('remove').textContent = kind === 'tool' ? 'Move this photograph\'s folder to the Trash' : 'Delete this photograph\'s folder';
+  $('empty-text').innerHTML = kind === 'tool'
+    ? 'Camera originals work best: HEIC, JPEG, PNG or TIFF. Each one is copied into its own folder under <code>scenes/</code>, untouched, with its framing beside it. Nothing leaves this computer.'
+    : kind === 'folder'
+      ? `Each one is copied into its own folder under <code>scenes/</code> in “${esc(store.files.label)}”, untouched, with its framing beside it. Nothing is uploaded.`
+      : `JPEG, PNG and WebP open in every browser, HEIC in Safari. Nothing is uploaded: each photograph and its framing is kept in this browser, and <b>Download folder</b> saves them as a folder for the reel maker.${picks ? ' <b>Open a folder</b> keeps the work in a folder on this computer instead, saved as you go.' : ''}`;
+}
+// Show the folder kept in `files`, in place of the one shown before.
+async function use(files) {
+  for (const made of pictures.values()) { URL.revokeObjectURL(made.preview); URL.revokeObjectURL(made.thumb); }
+  pictures.clear(); views.clear(); undo.clear();
+  Object.assign(state, {scenes: [], reels: [], problems: [], sel: null});
+  pending = null;
+  store = keptIn(files);
+  dress();
+  note('Reading the photographs…', true);
+  await refresh();
+  note('');
+}
+async function openFolder(handle) {
+  try {
+    if (!handle) handle = await window.showDirectoryPicker({id: 'vmreel-framing', mode: 'readwrite'});
+    else if (await handle.requestPermission({mode: 'readwrite'}) !== 'granted') return;
+  } catch (error) {
+    if (error.name !== 'AbortError') toast(error.message, true);
+    return;
+  }
+  await flush();
+  remembered = handle;
+  kept.put('notes', 'folder', handle).catch(() => {});
+  await use(new DiskFiles(handle));
+}
+for (const id of ['pick', 'pick-2']) $(id).onclick = () => openFolder(null);
+for (const id of ['again', 'again-2']) $(id).onclick = () => openFolder(remembered);
+$('leave').onclick = async () => { await flush(); await use(await BrowserFiles.open()); };
+
+async function start() {
+  if (HOSTED) { dress(); await refresh(); return; }
+  let granted = false;
+  try {
+    remembered = window.showDirectoryPicker ? await kept.get('notes', 'folder') || null : null;
+    granted = !!remembered && await remembered.queryPermission({mode: 'readwrite'}) === 'granted';
+  } catch (error) { remembered = null; }
+  await use(granted ? new DiskFiles(remembered) : await BrowserFiles.open());
+}
+
+new ResizeObserver(() => { layout(); if (!drag) refit(true); }).observe(stage);
+window.addEventListener('pagehide', () => {
+  const s = scene(pending);
+  if (!s) return;
+  if (store.kind !== 'tool') { flush(); return; }
+  const v = viewOf(s);
+  fetch('api/scene', {method: 'POST', keepalive: true, headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: s.name, crop: {center: [v.cx, v.cy], height: v.h, rotate: v.rot}})});
+});
+document.addEventListener('visibilitychange', () => { if (document.hidden && store && store.kind !== 'tool') flush(); });
+window.addEventListener('beforeunload', ev => {
+  if (store && store.kind === 'browser' && !store.files.lasting && state.scenes.length) { ev.preventDefault(); ev.returnValue = ''; }
+});
+window.addEventListener('focus', () => { if (store && !pending && !drag) refresh(); });
+layout();
+start();
+})();
+</script>
+</body>
+</html>

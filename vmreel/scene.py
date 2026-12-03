@@ -5,8 +5,9 @@ stage reads its inputs from ``work/`` and writes its outputs back there, so a
 stage reruns only when its configuration or an upstream stage changed.
 
 All coordinates in ``scene.yaml`` are source-image pixels (x right, y down) of
-the upright photograph. All disparities are full left-minus-right shifts in
-output pixels: positive in front of the reel window, negative behind it.
+the upright photograph, whatever ``crop.rotate`` is. All disparities are full
+left-minus-right shifts in output pixels: positive in front of the reel
+window, negative behind it.
 """
 
 from __future__ import annotations
@@ -19,6 +20,8 @@ from pathlib import Path
 import numpy as np
 import yaml
 
+from .ops import rotation
+
 REPO = Path(__file__).resolve().parent.parent
 
 DEFAULTS: dict = {
@@ -28,6 +31,7 @@ DEFAULTS: dict = {
     "crop": {
         "center": None,  # [x, y]; image centre when omitted
         "height": None,  # source pixels; the largest crop that fits when omitted
+        "rotate": 0.0,  # degrees the photograph is turned clockwise under the frame, about the centre
     },
     "output": {
         "size": [1255, 1130],
@@ -121,6 +125,33 @@ VERSIONS = {
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".heic", ".heif", ".png", ".tif", ".tiff", ".dng", ".webp")
 
 
+def find_source(folder: Path, named: str | None = None) -> Path:
+    """The photograph of a scene folder: the one ``scene.yaml`` names, else ``source.*``, else the first picture."""
+    if named:
+        return folder / named
+    found = sorted(p for p in folder.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES)
+    if not found:
+        raise FileNotFoundError(f"No source photograph in {folder}")
+    preferred = [p for p in found if p.stem.lower() == "source"]
+    return (preferred or found)[0]
+
+
+def yaml_scalar(value) -> str:
+    """One value as it is written after a key in a YAML file: plain where that reads back the same, quoted otherwise."""
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    if isinstance(value, (int, float)):
+        return str(value)
+    text = str(value)
+    try:
+        plain = yaml.safe_load(f"key: {text}") == {"key": text} and "\n" not in text and text == text.strip()
+    except yaml.YAMLError:
+        plain = False
+    return text if plain else json.dumps(text, ensure_ascii=False)
+
+
 def merge(base: dict, extra: dict | None) -> dict:
     out = copy.deepcopy(base)
     for key, value in (extra or {}).items():
@@ -152,15 +183,7 @@ class Scene:
 
     @property
     def source(self) -> Path:
-        if self.cfg["source"]:
-            return self.dir / self.cfg["source"]
-        found = sorted(
-            p for p in self.dir.iterdir() if p.is_file() and p.suffix.lower() in IMAGE_SUFFIXES
-        )
-        if not found:
-            raise FileNotFoundError(f"No source photograph in {self.dir}")
-        preferred = [p for p in found if p.stem.lower() == "source"]
-        return (preferred or found)[0]
+        return find_source(self.dir, self.cfg["source"])
 
     def eye_path(self, eye: str) -> Path:
         return self.out / f"{int(self.cfg['slot']):02d}-{eye}.png"
@@ -177,7 +200,11 @@ class Scene:
 
     # ---- caching ---------------------------------------------------------------
     def stamp(self, stage: str) -> str:
-        parts: list = [stage, VERSIONS[stage], {k: self.cfg[k] for k in CONFIG_KEYS[stage]}]
+        config = {k: self.cfg[k] for k in CONFIG_KEYS[stage]}
+        if stage == "ingest" and not config["crop"].get("rotate"):
+            # An upright crop keeps the stamp it had before crop.rotate existed, so finished scenes stay fresh.
+            config["crop"] = {k: v for k, v in config["crop"].items() if k != "rotate"}
+        parts: list = [stage, VERSIONS[stage], config]
         if stage == "ingest":
             stat = self.source.stat()
             parts.append([self.source.name, stat.st_size, int(stat.st_mtime)])
@@ -203,26 +230,39 @@ class Geometry:
 
     ``f`` is working pixels per source pixel, ``ws`` working pixels per output
     pixel. Pixel centres sit at integer coordinates in every grid.
+
+    With ``crop.rotate`` set, the working canvas is cut from the level frame:
+    the photograph turned clockwise by that angle about the crop centre. The
+    boxes ``crop_src`` and ``canvas_src`` are in that frame. Without a
+    rotation the level frame is the photograph itself.
     """
 
     def __init__(self, data: dict):
         self.data = data
         self.f = float(data["f"])
         self.ws = float(data["ws"])
-        self.canvas_origin = np.array(data["canvas_src"][:2], dtype=float)  # source px of working (−.5, −.5)
+        self.canvas_origin = np.array(data["canvas_src"][:2], dtype=float)  # level-frame px of working (−.5, −.5)
         self.size = tuple(data["canvas_size"])  # (W, H) working
         self.crop = tuple(data["crop_canvas"])  # (x0, y0, x1, y1) working, edge coordinates
         self.out_size = tuple(data["output_size"])
         self.visible = tuple(data["visible"])
+        self.rotate = float(data.get("rotate") or 0.0)
+        self.turn = rotation(self.rotate)  # source offsets to level-frame offsets
+        self.pivot_src = np.array(data.get("pivot_src", [0.0, 0.0]), dtype=float)  # crop centre, source frame
+        self.pivot_level = np.array(data.get("pivot_level", [0.0, 0.0]), dtype=float)  # the same point, level frame
 
     def to_working(self, xy) -> np.ndarray:
         """Source pixel-centre coordinates to working pixel-centre coordinates."""
-        xy = np.asarray(xy, dtype=float)
-        return (xy + 0.5 - self.canvas_origin) * self.f - 0.5
+        level = np.asarray(xy, dtype=float) + 0.5
+        if self.rotate:
+            level = (level - self.pivot_src) @ self.turn.T + self.pivot_level
+        return (level - self.canvas_origin) * self.f - 0.5
 
     def to_source(self, xy) -> np.ndarray:
-        xy = np.asarray(xy, dtype=float)
-        return (xy + 0.5) / self.f + self.canvas_origin - 0.5
+        level = (np.asarray(xy, dtype=float) + 0.5) / self.f + self.canvas_origin
+        if self.rotate:
+            level = (level - self.pivot_level) @ self.turn + self.pivot_src
+        return level - 0.5
 
     def working_to_output(self, xy) -> np.ndarray:
         xy = np.asarray(xy, dtype=float)
