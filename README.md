@@ -86,10 +86,19 @@ corrections) and run again; only the affected stages rerun. The pair lands in
 
 ## Print a reel
 
-Run `uv run vmreel reel reels/<name>.yaml` with seven scenes, then load the 14
-PNGs from `reels/<name>/` into the [whole-reel template](printing/whole-reel-template.html).
-The [printing guide](printing/README.md) includes fit-test PDFs, assembly instructions,
-a cut-apart option, a print-resolution comparison, and film lab contacts.
+```bash
+uv run vmreel reel reels/<name>.yaml
+open reels/<name>/print.html
+```
+
+`vmreel reel` builds the seven scenes of a reel and writes a print page beside
+the 14 PNGs, with the reel already loaded. The page previews each pair in 3D,
+lays out the film disc and the paper faces at actual size, and shows how to cut
+and assemble them. The same page is at
+[jonaraphael.com/viewmaster](https://jonaraphael.com/viewmaster/) for pairs
+made elsewhere, and its **See an example** button loads the cat pair from the
+section above. The [printing guide](printing/README.md) covers print stock,
+fit-test PDFs, dimensions, and film labs.
 
 ## Layout
 
@@ -108,7 +117,8 @@ vmreel/
   guard.py           refuses photographs at commit and push
 tests/               synthetic scenes with known geometry
 scenes/NN-name/      source photo, scene.yaml, work/, qa/, out/
-reels/               reel definitions and collected pairs
+reels/               reel definitions; collected pairs and their print page
+printing/            print page, toner-dot comparison, fit-test PDFs, printing guide
 checkpoints/         model weights (not tracked)
 ```
 
@@ -116,10 +126,10 @@ Photographs, intermediates, and outputs are excluded from git by
 `.gitignore`; `scene.yaml` files are tracked. The hooks from
 `vmreel guard --install` check content as well: a commit or push that carries
 a binary file, or a picture embedded as base64 in a text file, is refused
-unless its SHA-256 is listed in `.guard-allowlist`. That list holds the three
-vector print proofs, the NASA portrait in `printing/print-resolution.html`,
-and the files of the example scene `scenes/02-cat`, which `.gitignore`
-un-ignores by name.
+unless its SHA-256 is listed in `.guard-allowlist`. That list holds the four
+vector fit-test proofs in `printing/proofs/`, the NASA portrait and its
+screened versions in `printing/assets/dots/`, and the files of the example
+scene `scenes/02-cat`. `.gitignore` un-ignores each of those paths.
 
 ## Models and licences
 

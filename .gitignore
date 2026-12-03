@@ -52,3 +52,9 @@ reels/*
 !scenes/02-cat/out/*.png
 !scenes/02-cat/qa/
 !scenes/02-cat/qa/*
+
+# Exception: the print page's own files. The fit-test proofs are vector drawings
+# and the toner-dot pictures are a NASA portrait. Each file is also listed in
+# .guard-allowlist.
+!printing/proofs/fit-test-*.pdf
+!printing/assets/dots/*.webp
