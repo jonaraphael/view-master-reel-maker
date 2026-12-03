@@ -339,6 +339,24 @@ pairs in 3D and print the film and paper faces. It refers to the PNGs by file
 name and sends nothing anywhere. Change the page in `printing/index.html`, then
 run `vmreel reel` again to refresh the copy.
 
+- **Photo**, **Print, 230 lpi** and **170 lpi** set how the page shows the pair
+  on screen: on the stage, in the 3D preview and in the wiggle. The print
+  settings draw the window as a laser print on transparency. The sheets and
+  the printer get the pictures unchanged.
+- The page's script block `toner-code` holds the same print model as the
+  framing page (`screens` and `drawPrint` in `framing/index.html`).
+  `tests/test_reel.py` runs both under node and holds them to the same dots;
+  change them together.
+- The right eye's four screens are turned 22.5 degrees (`RIGHT_TURN` in
+  `toner-code`), so that the dots of the two eyes do not fuse into one sheet
+  in the 3D preview. A printed film has no such turn: its two pictures lie the
+  same way up, and their grids differ by a shift.
+- Chrome shows a picture that a page opened from disk loaded by file name and
+  refuses to let the page read it. `print.html` opened with `open` therefore
+  stays on **Photo**, with a line that says to drop the reel folder on the
+  page. Pictures dropped or chosen are read as files and take every setting.
+  So do pictures loaded by name once the page is served over http.
+
 ## Limits
 
 - Two layers per pixel. A wisp of a near object in front of a thin middle
