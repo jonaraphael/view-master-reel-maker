@@ -22,30 +22,45 @@ from .color import resize_linear
 from .scene import Scene
 
 
-def measure_shift(template: np.ndarray, eye_spline: np.ndarray, x: float, y: float, guess, radius: int = 10):
+def measure_shift(template: np.ndarray, eye_spline: np.ndarray, x: float, y: float, guess, radius: int = 10, spread: bool = False):
     """Sub-pixel (dx, dy) that moves the patch of the centre view at (x, y) onto the eye image.
 
-    A sloping surface stretches and shears its patch along the rows. The fit
-    models that (x' = x + dx + a*u + b*v, y' = y + dy), because a plain
-    translation fit would report part of the stretch as vertical movement.
+    A sloping surface stretches and shears its patch along the rows, and a
+    rounded one bends it. The fit moves each pixel of the patch along its row
+    by a quadratic in its offset (u, v) from the centre, and the whole patch up
+    or down by dy. With a plain translation, or with stretch and shear alone,
+    the fit reports part of the bend as vertical movement wherever the texture
+    runs diagonally.
+
+    With ``spread`` it also returns the standard error of dy from the fit. Along
+    a single edge or a row of stripes a sideways error and a vertical one look
+    alike, and the error is large there.
     """
     yy, xx = np.mgrid[-radius : radius + 1, -radius : radius + 1].astype(np.float64)
     weight = np.exp(-(xx**2 + yy**2) / (2 * (radius / 2) ** 2))
     patch = ndi.map_coordinates(template, [y + yy, x + xx], order=1, mode="nearest")
-    p = np.array([guess[0], 0.0, 0.0, guess[1]], dtype=np.float64)  # dx, a, b, dy
-    for _ in range(15):
-        coords = [y + yy + p[3], x + xx + p[0] + p[1] * xx + p[2] * yy]
+    u, v = xx / radius, yy / radius
+    terms = [np.ones_like(xx), xx, yy, radius * u * u, radius * u * v, radius * v * v]  # row shift of each pixel
+    p = np.zeros(len(terms) + 1)
+    p[0], p[-1] = guess  # dx ... dy
+    settle = np.diag([0.0] + [1.0] * (len(terms) - 1) + [0.0])
+    for _ in range(20):
+        coords = [y + yy + p[-1], x + xx + sum(c * t for c, t in zip(p[:-1], terms))]
         moved = ndi.map_coordinates(eye_spline, coords, order=3, mode="nearest", prefilter=False)
         gy, gx = np.gradient(moved)
-        basis = np.stack([gx, gx * xx, gx * yy, gy]).reshape(4, -1)
+        basis = np.stack([gx * t for t in terms] + [gy]).reshape(len(p), -1)
         wr = (weight * (moved - patch)).ravel()
         normal = (basis * weight.ravel()) @ basis.T
-        normal += 1e-6 * np.trace(normal) * np.diag([0.0, 1.0, 1.0, 0.0]) + 1e-12 * np.eye(4)
+        normal += 1e-6 * np.trace(normal) * settle + 1e-12 * np.eye(len(p))
         step = -np.linalg.solve(normal, basis @ wr)
         p += np.clip(step, -2, 2)
-        if np.abs(step[[0, 3]]).max() < 1e-3:
+        if np.abs(step[[0, -1]]).max() < 1e-3:
             break
-    return p[[0, 3]]
+    if not spread:
+        return p[[0, -1]]
+    residual = float((weight * (moved - patch) ** 2).sum()) / max(float(weight.sum()) - len(p), 1.0)
+    sdy = float(np.sqrt(max(residual * np.linalg.inv(normal)[-1, -1], 0.0)))
+    return p[0], p[-1], sdy
 
 
 def pick_points(grey: np.ndarray, allowed: np.ndarray, design: np.ndarray, count: int) -> list[tuple[float, float]]:
@@ -106,9 +121,15 @@ def run(scene: Scene) -> dict:
 
     def measure(x, y):
         d = float(ndi.map_coordinates(design, [[y], [x]], order=1)[0])
-        sl = measure_shift(grey[0], splines[0], x, y, (d / 2, 0))
-        sr = measure_shift(grey[0], splines[1], x, y, (-d / 2, 0))
-        return {"xy": [round(float(x), 1), round(float(y), 1)], "design": round(d, 2), "measured": round(float(sl[0] - sr[0]), 2), "vertical": round(float(sl[1] - sr[1]), 3)}
+        sl = measure_shift(grey[0], splines[0], x, y, (d / 2, 0), spread=True)
+        sr = measure_shift(grey[0], splines[1], x, y, (-d / 2, 0), spread=True)
+        return {
+            "xy": [round(float(x), 1), round(float(y), 1)],
+            "design": round(d, 2),
+            "measured": round(float(sl[0] - sr[0]), 2),
+            "vertical": round(float(sl[1] - sr[1]), 3),
+            "vertical_error": round(float(np.hypot(sl[2], sr[2])), 3),
+        }
 
     allowed = np.zeros((oh, ow), bool)
     allowed[my + 24 : oh - my - 24, mx + 24 : ow - mx - 24] = True
@@ -120,8 +141,13 @@ def run(scene: Scene) -> dict:
     if worst_focus > 0.3:
         failures.append(f"focus point is {worst_focus:.2f} px off the window (limit 0.3)")
     drift = max((abs(p["vertical"]) for p in points + focus), default=0.0)
-    if drift > 0.15:
-        failures.append(f"vertical drift {drift:.2f} px (limit 0.15)")
+    # A point drifts when its vertical offset passes the limit by more than twice its own measuring error.
+    drifting = [p for p in points + focus if abs(p["vertical"]) - 2 * p["vertical_error"] > 0.15]
+    if drifting:
+        worst = max(drifting, key=lambda p: abs(p["vertical"]) - 2 * p["vertical_error"])
+        failures.append(
+            f"vertical drift {abs(worst['vertical']):.2f} ± {worst['vertical_error']:.2f} px at output {worst['xy']} (limit 0.15)"
+        )
     mismatch = max((abs(p["measured"] - p["design"]) for p in points), default=0.0)
     if mismatch > 0.6:
         warnings.append(f"measured parallax differs from the design by up to {mismatch:.2f} px")

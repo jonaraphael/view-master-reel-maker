@@ -17,6 +17,9 @@ from .scene import Scene
 
 EYE_BASE_M = 0.065
 BINS = 1024
+RELIEF_SCALE = 0.08  # fraction of the visible width: shapes wider than this are layout, narrower ones relief
+RELIEF_RANGE = 2.5  # disparity px: steps well above this are edges between objects, not relief
+RELIEF_STEP = 1.2  # disparity px: added relief rises no more than this within the matte's window, below its 0.6 x jump
 
 
 def run(scene: Scene) -> dict:
@@ -74,6 +77,23 @@ def run(scene: Scene) -> dict:
     )
     d = apply_curve(u, table_u, table_d, float(budget["near"]), float(budget["far"]))
 
+    relief = float(cfg["curve"].get("relief", 1.0))
+    gain = (np.interp(u_near, table_u, table_d) - np.interp(u_far, table_u, table_d)) / max(u_near - u_far, 1e-9)
+    if relief != 1.0 and gain > 0:
+        # Plain camera geometry at the curve's average gain: each object's own shape, uncompressed.
+        lin = (gain * (u - u0)).astype(np.float32)
+        # The shape is measured in plain geometry and added at the curve's own gain there, never below the average.
+        local = np.gradient(table_d) / np.maximum(np.gradient(table_u), 1e-12)
+        factor = np.maximum(np.interp(u, table_u, local) / gain, 1.0).astype(np.float32)
+        shaped = add_relief(
+            d, lin, relief, RELIEF_SCALE * (vx1 - vx0), float(budget["near"]), float(budget["far"]), geo.ws, factor
+        )
+        ends = {}
+        for key in ("near", "far"):
+            point = budget[f"{key}_point"]
+            ends[key] = geo.to_working(point) if point else float(budget[f"{key}_percentile"])
+        d = keep_ends(shaped, d, visible, focus_xy, ends, {"near": budget["near"], "far": budget["far"]})
+
     strength = float(cfg["curve"]["confidence"])
     if strength > 0 and conf.min() < 1:
         # Thin low-confidence strips are edge jitter; only broad doubtful areas lose relief.
@@ -84,10 +104,8 @@ def run(scene: Scene) -> dict:
         d = low + keep * (d - low)
 
     for item in cfg["corrections"]:
-        if item["op"] in ("offset", "set"):
-            mask = region_mask(item["region"], geo, item.get("feather", 0))
-            value = float(item["value"])
-            d = d + mask * value if item["op"] == "offset" else d * (1 - mask) + mask * value
+        if item["op"] in DISPARITY_OPS:
+            d = correct_disparity(d, item, geo)
 
     d = d - float(np.mean([sample(d, p, 3) for p in focus_xy]))
 
@@ -199,6 +217,11 @@ def apply_curve(u, table_u, table_d, near, far):
         slope = (table_d[b] - table_d[a]) / step if step > 0 else 0.0
         beyond = (u < table_u[0]) if end == 0 else (u > table_u[-1])
         d = np.where(beyond, table_d[end] + slope * (u - table_u[end]), d)
+    return _ease(d, near, far)
+
+
+def _ease(d, near, far):
+    """Values past the budget ease off toward 1.25 times it instead of running on."""
     if near > 0:
         soft = 0.25 * near
         over = d > near
@@ -208,6 +231,110 @@ def apply_curve(u, table_u, table_d, near, far):
         under = d < far
         d = np.where(under, far - soft * (1 - np.exp(-(far - d) / soft)), d)
     return d.astype(np.float32)
+
+
+def add_relief(d, lin, relief, scale, near, far, fine=1.0, factor=1.0):
+    """Give each object ``relief`` times the shape the curve gave it, without moving the object.
+
+    ``lin`` is disparity in plain camera geometry. Its edge-aware smoothing keeps
+    the layout: each object's mean depth, and the steps between objects. What lies
+    above or below that layout is the object's own shape (a nose before the ears,
+    an arm curving round), and ``relief - 1`` times it, times ``factor`` (the
+    curve's gain relative to plain geometry, per pixel), is added to ``d``. With
+    ``factor`` held at 1 or more, an object the curve compressed gets its shape
+    back at the average gain. ``scale`` is the spatial scale in pixels; ``fine``
+    the blur that keeps pixel-level noise of the depth model out of the shape.
+    """
+    if relief == 1.0:
+        return d
+    if relief < 0:
+        raise ValueError("curve.relief must be 0 or more")
+    shape_map = ndi.gaussian_filter(lin, fine)
+    layout = edge_aware_smooth(shape_map, scale, RELIEF_RANGE)
+    # Across an edge between objects (and a soft one: hair, blur) the layout lies part way between the two
+    # sides, which would read as shape: a rim pushed forward on the near side, a moat behind it. The added
+    # shape fades out wherever the depth steps by more than RELIEF_RANGE within a few pixels.
+    reach = int(round(3 * fine)) * 2 + 1
+    step = ndi.maximum_filter(shape_map, reach) - ndi.minimum_filter(shape_map, reach)
+    keep = np.clip(2 - step / RELIEF_RANGE, 0, 1)
+    keep = ndi.minimum_filter(keep, reach)
+    added = (relief - 1) * factor * keep * (shape_map - layout)
+    return _ease(d + limit_steps(d, added, 2 * max(2, int(round(2.5 * fine))) + 1, RELIEF_STEP), near, far)
+
+
+def limit_steps(d, added, window, cap, rounds=6):
+    """``added`` shrunk wherever ``d + added`` would rise by more than ``cap`` within ``window`` pixels.
+
+    The matte stage reads a rise of ``layers.jump`` within a few pixels as an
+    occlusion edge and follows weaker ones down to 0.6 of it. Shape amplified
+    on fine detail (glasses, fingers, petals, strands of hair) would rise that
+    steeply and gain a matte band and a fill: a halo. Where ``d`` already rises
+    by more than ``cap``, the sum may rise no more than ``d`` does.
+    """
+    def rise(a):
+        return ndi.maximum_filter(a, window) - ndi.minimum_filter(a, window)
+
+    allowed = np.maximum(rise(d), cap) + 0.05
+    out = np.asarray(added, dtype=np.float32).copy()
+    for _ in range(rounds):
+        over = rise(d + out) - allowed
+        if over.max() <= 0:
+            break
+        shrink = np.clip(1 - over / np.maximum(rise(out), 1e-6), 0, 1)
+        shrink = ndi.gaussian_filter(ndi.minimum_filter(shrink, 3 * window), window)
+        out *= np.minimum(shrink, ndi.minimum_filter(shrink, window))
+    return out
+
+
+def keep_ends(new, old, visible, focus_xy, ends: dict, limits: dict | None = None) -> np.ndarray:
+    """Put the focus back on the window, and keep the nearest and farthest details within reach of ``old``.
+
+    Extra relief moves the focus point within its own object (an eye lies deeper
+    than the face around it), and re-centring on it would carry the whole picture
+    forward or back. Each side of the window is scaled instead. A side that came
+    out shorter than in ``old`` is stretched back to it. A side that came out
+    longer keeps its length up to the budget in ``limits`` and is scaled back to
+    it beyond: with the eyes of the nearest face on the window, the curve has
+    almost no near side, and the nose must still come forward. ``ends`` holds,
+    for "near" and "far", a working-grid point or a percentile of the visible
+    area; ``limits`` the budget for each, the ends of ``old`` when omitted.
+    """
+    def centred(a):
+        return a - float(np.mean([sample(a, p, 3) for p in focus_xy]))
+
+    def at(a, where):
+        return float(np.percentile(a[visible], where)) if np.isscalar(where) else sample(a, where, 3)
+
+    old, new = centred(old), centred(new)
+    for side, key in ((1, "near"), (-1, "far")):
+        ref, now = side * at(old, ends[key]), side * at(new, ends[key])
+        if ref > 0 and now > 0:
+            reach = max(ref, side * float(limits[key])) if limits else ref
+            target = min(max(now, ref), reach)
+            new = np.where(side * new > 0, new * (target / now), new)
+    return new.astype(np.float32)
+
+
+def edge_aware_smooth(values: np.ndarray, sigma_s: float, sigma_r: float) -> np.ndarray:
+    """Bilateral filter on a coarse grid: neighbours within ``sigma_s`` px count when their value is within ``sigma_r``."""
+    h, w = values.shape
+    lo, hi = np.percentile(values, [0.05, 99.95])
+    guide = np.clip(values, lo - 4 * sigma_r, hi + 4 * sigma_r)
+    cs, cr = max(sigma_s / 2, 1.0), sigma_r / 2
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    gz = ((guide - guide.min()) / cr).astype(np.float32)
+    cy, cx, cz = yy / cs, xx / cs, gz
+    shape = (int(np.rint(cy.max())) + 1, int(np.rint(cx.max())) + 1, int(np.rint(cz.max())) + 1)
+    cells = np.ravel_multi_index((np.rint(cy).astype(int), np.rint(cx).astype(int), np.rint(cz).astype(int)), shape)
+    n = int(np.prod(shape))
+    total = np.bincount(cells.ravel(), weights=values.ravel().astype(np.float64), minlength=n).reshape(shape)
+    count = np.bincount(cells.ravel(), minlength=n).astype(np.float64).reshape(shape)
+    total = ndi.gaussian_filter(total, 2.0, mode="constant")
+    count = ndi.gaussian_filter(count, 2.0, mode="constant")
+    at = np.stack([cy, cx, cz])
+    num = ndi.map_coordinates(total, at, order=1, mode="nearest")
+    den = ndi.map_coordinates(count, at, order=1, mode="nearest")
+    return (num / np.maximum(den, 1e-9)).astype(np.float32)
 
 
 def _focus(cfg: dict, faces: list, geo, visible) -> tuple[list, str]:
@@ -228,6 +355,36 @@ def _focus(cfg: dict, faces: list, geo, visible) -> tuple[list, str]:
     return [centre], "frame centre (no face found; set focus.point)"
 
 
+DISPARITY_OPS = ("offset", "set", "lift", "ramp")
+
+
+def correct_disparity(d: np.ndarray, item: dict, geo) -> np.ndarray:
+    """One correction applied to disparity after the curve: ``offset``, ``set``, ``lift`` or ``ramp``.
+
+    ``lift`` brings whatever lies behind ``value`` forward to it and leaves nearer
+    things as they are: the background beside a person rises to the person's
+    outline while the person keeps their shape. ``ramp`` adds a slope that runs
+    from ``value[0]`` at the point ``from`` to ``value[1]`` at the point ``to``
+    (source pixels), level beyond either end.
+    """
+    mask = region_mask(item["region"], geo, item.get("feather", 0))
+    op = item["op"]
+    if op == "offset":
+        return d + mask * float(item["value"])
+    if op == "set":
+        return d * (1 - mask) + mask * float(item["value"])
+    if op == "lift":
+        return d + mask * np.maximum(float(item["value"]) - d, 0)
+    if op == "ramp":
+        a, b = (float(v) for v in item["value"])
+        p0, p1 = geo.to_working(item["from"]), geo.to_working(item["to"])
+        axis = p1 - p0
+        yy, xx = np.mgrid[: d.shape[0], : d.shape[1]].astype(np.float32)
+        t = np.clip(((xx - p0[0]) * axis[0] + (yy - p0[1]) * axis[1]) / max(float(axis @ axis), 1e-9), 0, 1)
+        return d + mask * (a + (b - a) * t)
+    raise ValueError(f"unknown disparity correction {op!r}")
+
+
 def _correct_depth(u: np.ndarray, item: dict, geo) -> np.ndarray:
     mask = region_mask(item["region"], geo, item.get("feather", 0))
     hard = region_mask(item["region"], geo) > 0.5
@@ -245,7 +402,9 @@ def _correct_depth(u: np.ndarray, item: dict, geo) -> np.ndarray:
         coeff, *_ = np.linalg.lstsq(design, u[ring].astype(np.float64), rcond=None)
         yy, xx = np.mgrid[: u.shape[0], : u.shape[1]]
         target = (coeff[0] * xx + coeff[1] * yy + coeff[2]).astype(np.float32)
-    return (u * (1 - mask) + target * mask).astype(np.float32)
+    # A `scale` whose feather reaches the sky, or a plane extrapolated past it, would put pixels farther
+    # than anything the model saw, below the far end the curve is built from, and shift the whole curve.
+    return np.maximum(u * (1 - mask) + target * mask, float(u.min())).astype(np.float32)
 
 
 EDGE_GUARD = 8  # output pixels inside each side edge that stay fully at or behind the window

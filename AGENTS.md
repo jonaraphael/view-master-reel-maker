@@ -190,7 +190,7 @@ Numbers first: `qa/checks.json`.
 | Check | Fails when |
 |---|---|
 | Focus | the focus point is more than 0.3 px off the window |
-| Vertical drift | any measured point drifts more than 0.15 px between the eyes |
+| Vertical drift | any measured point drifts more than 0.15 px between the eyes, beyond twice its own measuring error |
 | Budget | parallax passes 1.3 x the budget on either side |
 | Side edges | anything sits more than +0.5 px in front of the window in the outer 6 px of the visible frame |
 | File | size, mode, or colour profile is wrong |
@@ -252,6 +252,7 @@ curve:
   equalize: 0.35             # 0 = plain camera geometry; higher gives objects more relief and gaps less
   subject_weight: 3          # extra weight of faces when sharing out the budget
   confidence: 0.5            # how strongly doubtful depth is flattened
+  relief: 2                  # each object's own shape, as a multiple of what the curve gives it
 
 corrections:                 # applied in order
   - region: {box: [x0, y0, x1, y1]}        # or ellipse: [cx, cy, rx, ry] or polygon: [[x, y], ...]
@@ -292,6 +293,12 @@ Correction operations:
 | `scale` | multiplies the region's relief about its median by `value` | relief too strong or too weak on one object |
 | `offset` | adds `value` px of disparity after the curve | nudge an object nearer (+) or farther (-) |
 | `set` | sets disparity to `value` px after the curve | pin a region to an exact plane |
+| `lift` | brings whatever lies behind `value` px forward to it after the curve, and leaves nearer things as they are | the background beside a person, raised to the outline's disparity so no ghost outline shows, while the person keeps their shape |
+| `ramp` | adds a slope after the curve: `value: [a, b]` px, `a` at the point `from: [x, y]`, `b` at `to: [x, y]`, level beyond either end | a hat brim, a table top or an arm reaching toward the camera; a depth map tilted like the print it was photographed from |
+
+`flatten`, `plane` and `scale` never push anything farther than the farthest
+point of the depth map: a `scale` whose feather reaches the sky would otherwise
+shift the far end of the curve.
 
 ## Depth strength
 
@@ -300,6 +307,22 @@ Correction operations:
 - `budget.near` / `budget.far` set the total. `curve.equalize` and
   `budget.max_ratio` set how it is shared: higher values give the subject more
   roundness and compress the empty space behind it.
+- The curve shares the budget by depth, so the gaps between objects take most
+  of it and a head or an arm keeps 1 to 3 px of shape: it reads as a flat cut-out
+  on its own level. `curve.relief` adds each object's shape again without moving
+  the object: an edge-aware smoothing of the depth (`RELIEF_SCALE`, `RELIEF_RANGE`
+  in `vmreel/disparity.py`) keeps the layout and the steps between objects, and
+  what lies above or below it is the shape. The default 2 doubles it; an
+  object the curve compressed gets its shape back at the curve's average gain.
+  At 3 it looks caricatured. The added shape never rises more than
+  `RELIEF_STEP` px within the matte's window, so fine detail (glasses, fingers,
+  petals, hair) gains no new occlusion edge and no fill beside it. The focus
+  stays on the window, a side the shape makes shorter is stretched back to the
+  curve's end, and a side it makes longer keeps its length up to the budget:
+  with the eyes of the nearest face on the window, the nose comes forward.
+- `set` flattens whatever it covers, and stacked `offset` bands make terraces.
+  Keep both off the surfaces of people: `lift` and `ramp` do those jobs and
+  leave the shape in place.
 - With eyes on the window, a face has little depth in front of it. Reaching
   `near` on a nose tip needs a high `max_ratio`; values above about 8 make a
   face look caricatured.
