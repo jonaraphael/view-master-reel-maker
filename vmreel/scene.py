@@ -66,6 +66,7 @@ DEFAULTS: dict = {
         "equalize": 0.35,  # 0 keeps camera geometry; 1 fully compresses empty depth gaps
         "subject_weight": 3.0,  # extra weight of faces in the depth histogram
         "confidence": 0.5,  # how strongly low-confidence relief is flattened
+        "relief": 2.0,  # each object's own shape, as a multiple of what the curve gives it; 1 adds nothing
     },
     "corrections": [],
     "edges": {
@@ -115,11 +116,11 @@ VERSIONS = {
     "ingest": 1,
     "depth": 1,
     "landmarks": 1,
-    "disparity": 1,
+    "disparity": 2,
     "matte": 1,
     "plate": 1,
     "render": 1,
-    "qa": 1,
+    "qa": 3,
 }
 
 IMAGE_SUFFIXES = (".jpg", ".jpeg", ".heic", ".heif", ".png", ".tif", ".tiff", ".dng", ".webp")
@@ -204,6 +205,9 @@ class Scene:
         if stage == "ingest" and not config["crop"].get("rotate"):
             # An upright crop keeps the stamp it had before crop.rotate existed, so finished scenes stay fresh.
             config["crop"] = {k: v for k, v in config["crop"].items() if k != "rotate"}
+        if stage == "disparity" and config["curve"].get("relief", 1.0) == 1.0:
+            # Likewise a curve without extra relief keeps the stamp it had before curve.relief existed.
+            config["curve"] = {k: v for k, v in config["curve"].items() if k != "relief"}
         parts: list = [stage, VERSIONS[stage], config]
         if stage == "ingest":
             stat = self.source.stat()

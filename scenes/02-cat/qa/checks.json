@@ -8,27 +8,30 @@
     702.0,
     373.0
    ],
-   "design": 0.03,
-   "measured": 0.03,
-   "vertical": -0.0
+   "design": 0.01,
+   "measured": 0.01,
+   "vertical": 0.0,
+   "vertical_error": 0.002
   },
   "window": {
    "xy": [
     706.8,
     383.9
    ],
-   "design": -0.0,
-   "measured": 0.0,
-   "vertical": 0.001
+   "design": 0.0,
+   "measured": -0.0,
+   "vertical": -0.001,
+   "vertical_error": 0.059
   },
   "far": {
    "xy": [
-    79.0,
-    87.0
+    326.0,
+    264.0
    ],
-   "design": -11.42,
-   "measured": -11.27,
-   "vertical": -0.009
+   "design": -12.62,
+   "measured": -12.65,
+   "vertical": 0.02,
+   "vertical_error": 0.021
   }
  },
  "focus": [
@@ -37,239 +40,264 @@
     706.8,
     383.9
    ],
-   "design": -0.0,
-   "measured": 0.0,
-   "vertical": 0.001
+   "design": 0.0,
+   "measured": -0.0,
+   "vertical": -0.001,
+   "vertical_error": 0.059
   }
  ],
  "points": [
   {
    "xy": [
+    326.0,
+    264.0
+   ],
+   "design": -12.62,
+   "measured": -12.65,
+   "vertical": 0.02,
+   "vertical_error": 0.021
+  },
+  {
+   "xy": [
     79.0,
     87.0
    ],
-   "design": -11.42,
-   "measured": -11.27,
-   "vertical": -0.009
+   "design": -11.72,
+   "measured": -11.56,
+   "vertical": -0.006,
+   "vertical_error": 0.02
   },
   {
    "xy": [
     243.0,
     229.0
    ],
-   "design": -11.17,
-   "measured": -10.9,
-   "vertical": 0.046
+   "design": -11.1,
+   "measured": -10.98,
+   "vertical": 0.031,
+   "vertical_error": 0.02
   },
   {
    "xy": [
-    76.0,
-    474.0
+    144.0,
+    506.0
    ],
-   "design": -10.76,
-   "measured": -10.77,
-   "vertical": 0.004
+   "design": -10.67,
+   "measured": -10.64,
+   "vertical": 0.001,
+   "vertical_error": 0.016
   },
   {
    "xy": [
     408.0,
     96.0
    ],
-   "design": -10.14,
-   "measured": -9.93,
-   "vertical": 0.097
+   "design": -10.12,
+   "measured": -10.03,
+   "vertical": 0.061,
+   "vertical_error": 0.04
   },
   {
    "xy": [
     1124.0,
     446.0
    ],
-   "design": -9.52,
-   "measured": -9.19,
-   "vertical": -0.062
+   "design": -9.62,
+   "measured": -9.34,
+   "vertical": -0.053,
+   "vertical_error": 0.028
   },
   {
    "xy": [
-    100.0,
-    588.0
+    291.0,
+    590.0
    ],
-   "design": -9.26,
-   "measured": -9.27,
-   "vertical": 0.002
+   "design": -9.02,
+   "measured": -8.86,
+   "vertical": 0.005,
+   "vertical_error": 0.03
   },
   {
    "xy": [
     237.0,
     597.0
    ],
-   "design": -8.62,
-   "measured": -8.6,
-   "vertical": -0.004
+   "design": -8.61,
+   "measured": -8.59,
+   "vertical": -0.03,
+   "vertical_error": 0.024
   },
   {
    "xy": [
     804.0,
     102.0
    ],
-   "design": -7.97,
-   "measured": -8.31,
-   "vertical": -0.076
-  },
-  {
-   "xy": [
-    989.0,
-    477.0
-   ],
-   "design": -7.39,
-   "measured": -7.37,
-   "vertical": 0.009
-  },
-  {
-   "xy": [
-    1051.0,
-    728.0
-   ],
-   "design": -7.19,
-   "measured": -7.23,
-   "vertical": -0.007
+   "design": -8.01,
+   "measured": -7.99,
+   "vertical": -0.033,
+   "vertical_error": 0.033
   },
   {
    "xy": [
     882.0,
     758.0
    ],
-   "design": -6.86,
-   "measured": -6.89,
-   "vertical": 0.005
+   "design": -7.29,
+   "measured": -7.29,
+   "vertical": -0.007,
+   "vertical_error": 0.02
   },
   {
    "xy": [
-    793.0,
-    820.0
+    888.0,
+    786.0
    ],
-   "design": -6.09,
-   "measured": -6.09,
-   "vertical": -0.01
+   "design": -6.9,
+   "measured": -6.91,
+   "vertical": 0.034,
+   "vertical_error": 0.046
+  },
+  {
+   "xy": [
+    1179.0,
+    918.0
+   ],
+   "design": -6.49,
+   "measured": -6.48,
+   "vertical": 0.012,
+   "vertical_error": 0.019
   },
   {
    "xy": [
     924.0,
     869.0
    ],
-   "design": -5.55,
-   "measured": -5.53,
-   "vertical": -0.006
-  },
-  {
-   "xy": [
-    153.0,
-    946.0
-   ],
-   "design": -5.01,
-   "measured": -5.01,
-   "vertical": 0.006
+   "design": -5.69,
+   "measured": -5.67,
+   "vertical": -0.01,
+   "vertical_error": 0.014
   },
   {
    "xy": [
     535.0,
     896.0
    ],
-   "design": -4.68,
-   "measured": -4.69,
-   "vertical": 0.01
+   "design": -5.42,
+   "measured": -5.43,
+   "vertical": -0.024,
+   "vertical_error": 0.033
+  },
+  {
+   "xy": [
+    153.0,
+    946.0
+   ],
+   "design": -4.77,
+   "measured": -4.79,
+   "vertical": -0.002,
+   "vertical_error": 0.027
+  },
+  {
+   "xy": [
+    413.0,
+    748.0
+   ],
+   "design": -4.19,
+   "measured": -4.18,
+   "vertical": -0.017,
+   "vertical_error": 0.016
   },
   {
    "xy": [
     856.0,
     1049.0
    ],
-   "design": -3.96,
-   "measured": -3.97,
-   "vertical": 0.003
+   "design": -3.88,
+   "measured": -3.88,
+   "vertical": 0.002,
+   "vertical_error": 0.008
   },
   {
    "xy": [
-    809.0,
-    1065.0
+    743.0,
+    996.0
    ],
-   "design": -3.67,
-   "measured": -3.67,
-   "vertical": -0.026
-  },
-  {
-   "xy": [
-    654.0,
-    1020.0
-   ],
-   "design": -3.0,
-   "measured": -3.14,
-   "vertical": -0.024
+   "design": -3.25,
+   "measured": -3.3,
+   "vertical": -0.007,
+   "vertical_error": 0.017
   },
   {
    "xy": [
     616.0,
-    984.0
+    1029.0
    ],
-   "design": -2.88,
-   "measured": -2.89,
-   "vertical": -0.009
-  },
-  {
-   "xy": [
-    761.0,
-    600.0
-   ],
-   "design": -2.21,
-   "measured": -2.2,
-   "vertical": 0.045
+   "design": -2.71,
+   "measured": -2.72,
+   "vertical": -0.002,
+   "vertical_error": 0.027
   },
   {
    "xy": [
     746.0,
     551.0
    ],
-   "design": -1.84,
-   "measured": -1.78,
-   "vertical": -0.012
+   "design": -2.23,
+   "measured": -2.22,
+   "vertical": 0.02,
+   "vertical_error": 0.028
   },
   {
    "xy": [
-    668.0,
-    528.0
+    634.0,
+    181.0
    ],
-   "design": -0.97,
-   "measured": -0.95,
-   "vertical": -0.014
+   "design": -1.57,
+   "measured": -1.54,
+   "vertical": 0.078,
+   "vertical_error": 0.049
   },
   {
    "xy": [
     575.0,
     384.0
    ],
-   "design": -0.64,
-   "measured": -0.63,
-   "vertical": -0.022
+   "design": -0.82,
+   "measured": -0.84,
+   "vertical": -0.018,
+   "vertical_error": 0.028
+  },
+  {
+   "xy": [
+    603.0,
+    318.0
+   ],
+   "design": -0.31,
+   "measured": -0.37,
+   "vertical": -0.069,
+   "vertical_error": 0.034
   },
   {
    "xy": [
     702.0,
     373.0
    ],
-   "design": 0.03,
-   "measured": 0.03,
-   "vertical": -0.0
+   "design": 0.01,
+   "measured": 0.01,
+   "vertical": 0.0,
+   "vertical_error": 0.002
   }
  ],
  "parallax_visible_p0.1_p99.9": [
-  -11.93,
-  0.11
+  -12.16,
+  0.39
  ],
- "side_edge_max": -6.06,
- "vertical_drift_max": 0.097,
- "design_mismatch_max": 0.34,
- "stretch_p99.9": 0.189,
+ "side_edge_max": -5.52,
+ "vertical_drift_max": 0.078,
+ "design_mismatch_max": 0.28,
+ "stretch_p99.9": 0.2,
  "revealed_share": [
-  0.03871522758523428,
-  0.03882170433311004
+  0.042293128371469875,
+  0.042195113351902125
  ]
 }

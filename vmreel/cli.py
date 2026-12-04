@@ -38,7 +38,7 @@ slot: {slot}
 
 # corrections:          # depth edits, applied in order
 #   - region: {{box: [x0, y0, x1, y1]}}     # or ellipse: [cx, cy, rx, ry], polygon: [[x, y], ...]
-#     op: flatten                          # flatten | offset | scale | plane | set
+#     op: flatten                          # flatten | scale | plane | offset | set | lift | ramp
 #     feather: 20
 """
 
